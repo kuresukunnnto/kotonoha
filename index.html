@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Kotonoha 国語</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="大学受験の国語アプリ。現代文・古文・漢文の文章を縦書きで読み、設問・精読・現代語訳・要約・記述で力をつける">
+<meta name="theme-color" content="#191d45">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/kotonoha-48.png" type="image/png" sizes="48x48">
+<link rel="icon" href="icons/kotonoha.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="icons/kotonoha-apple-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kotonoha 国語">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Shippori+Mincho+B1:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main id="main"><div class="boot"><b><span class="wm">Kotonoha</span><small>国語</small></b><p>路線図をひらいています</p></div></main>
+<nav id="nav" aria-label="メニュー">
+  <a href="#home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M17 3v18M7 8c0 5 10 3 10 8"/></svg>路線図</a>
+  <a href="#t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5"/></svg>文章</a>
+  <a href="#x"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/></svg>土台</a>
+  <a href="#drill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>演習</a>
+  <a href="#w"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5a4 4 0 118 0c0 3-2 4-2 7h-4c0-3-2-4-2-7zM10 16h4M10 20h4" transform="translate(0 1)"/></svg>奥の手</a>
+  <a href="#stats"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10M3 20h18"/></svg>記録</a>
+</nav>
+<div id="toast" role="status"></div>
+<noscript><p style="padding:20px">このアプリはJavaScriptを使います。ブラウザの設定で有効にしてください。</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

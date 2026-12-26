@@ -1,6 +1,6 @@
 // 画面の切りかえと各ページ
 import { $, $$, esc, rich, icon, toast, ask, copy, saveFile, fmtTime, ansHTML, tabs, tabOf, setTab } from './ui/dom.js';
-import { UNITS, UNIT, GEN, EX, EXNO, ESS, ESS_BY_ID, ERAS, FORMS, formOf, WAZA, WAZA_BY_ID, LINES, LV, MOCKS, SPRINT, BOOKS, TOTAL, byLine, READ, wazaOf, wazaUnit, makeMock, makeSet, newSeed, problem, choose, unitKeys, valid, validItem, pages, bookItem, norm, plain, passItems, examplesOf } from './core/bank.js';
+import { UNITS, UNIT, GEN, EX, EXNO, ESS, ESS_BY_ID, ERAS, FORMS, formOf, WAZA, WAZA_BY_ID, LINES, LV, MOCKS, SPRINT, BOOKS, TOTAL, byLine, READ, wazaOf, wazaUnit, makeMock, makeSet, newSeed, problem, choose, unitKeys, valid, validItem, pages, bookItem, norm, plain, passItems, examplesOf, essItems, isNiji } from './core/bank.js';
 import * as store from './core/store.js';
 import * as player from './ui/player.js';
 import * as reader from './ui/read.js';
@@ -20,9 +20,9 @@ const wrongs = () => store.wrongList().filter(k => validItem(split(k))), favs = 
 /** 次におすすめの単元。開いたまま解いていない文章があればそれ、なければ選んだレベルから順に */
 function nextUnit() {
   const last = UNIT[st().last]; if (last?.psg && !store.level(last)) return last;
-  const L = planUnits(st().plan || { lvl: st().settings.lvl || ERAS[0], essay: false }).map(i => UNIT[i]); return L.find(u => !store.level(u)) || L.find(u => store.level(u) < 3) || L[0];
+  const L = planUnits(st().plan || { lvl: st().settings.lvl || '中3', essay: st().settings.lvl === '二次' }).map(i => UNIT[i]); return L.find(u => !store.level(u)) || L.find(u => store.level(u) < 3) || L[0];
 }
-const LVN = { 中3: '高校入試まで', 高1: '高校の基礎', 高2: '高校の標準', 共通テスト: '資料・読み比べ', 標準: '国公立・私大', 難関: '難関大' };
+const LVN = { 中学: '中学範囲の復習', 中3: '高校入試まで', 高1: '高校の基礎', 高2: '高校の標準', 共通テスト: '資料・読み比べ', 標準: '国公立・私大', 難関: '難関大', 二次: '東大・京大型' };
 const lvPick = attr => `<div class="sel6">${ERAS.map(e => `<button ${attr}="${e}" aria-pressed="${st().settings.lvl === e}"><b>${e}</b><span>${LVN[e]}</span></button>`).join('')}</div>`;
 const planned = u => u.psg ? `${u.form}　${u.words}字` : u.era;
 function home() {
@@ -41,7 +41,7 @@ function home() {
 /** 横に走る路線図。現代文・古文・漢文・土台・記述を、レベルをそろえて上下に並べる */
 function railmap() {
   const lines = Object.keys(LINES), cell = (l, e) => byLine[l].filter(u => u.era === e), col = ERAS.map(e => Math.max(...lines.map(l => cell(l, e).length)));
-  return `<div class="legend">${lines.map(l => `<span class="l-${l}"><i class="ln"></i>${LINES[l]}</span>`).join('')}<span>${[0, 1, 2, 3].map(i => `<i class="st s${i}"></i>`).join('')} 右ほど定着</span></div><div class="hmap" tabindex="0" role="region" aria-label="路線図。横に動かせます"><div class="hm-in" style="grid-template-columns:repeat(${col.reduce((a, b) => a + b)},var(--sw))">${ERAS.map((e, i) => `<b class="hg" data-e="${e}" style="grid-column:span ${col[i]}"><span>${e}</span></b>`).join('')}${lines.map(l => { const A = byLine[l], last = A.at(-1), z = ERAS.indexOf(last.era); return ERAS.map((e, i) => { const U = cell(l, e); return Array.from({ length: col[i] }, (_, k) => { const u = U[k]; return u ? `<a href="#u-${u.id}" class="hs l-${l}${u === A[0] ? ' a' : ''}${u === last ? ' z' : ''}"><i class="st s${store.level(u)}"></i><span>${esc(u.name)}</span></a>` : `<span class="hs l-${l}${i >= z ? ' no' : ''}" aria-hidden="true"></span>`; }).join(''); }).join(''); }).join('')}</div></div>`;
+  return `<div class="legend">${lines.map(l => `<span class="l-${l}"><i class="ln"></i>${LINES[l]}</span>`).join('')}<span>${[0, 1, 2, 3].map(i => `<i class="st s${i}"></i>`).join('')} 右ほど定着</span></div><div class="hmap" tabindex="0" role="region" aria-label="路線図。横に動かせます"><div class="hm-in" style="grid-template-columns:repeat(${col.reduce((a, b) => a + b)},var(--sw))">${ERAS.map((e, i) => `<b class="hg" data-e="${e}" style="grid-column:span ${col[i]}"><span>${e}</span></b>`).join('')}${lines.map(l => { const A = byLine[l], last = A.at(-1), z = ERAS.indexOf(last.era), a = ERAS.indexOf(A[0].era); return ERAS.map((e, i) => { const U = cell(l, e); return Array.from({ length: col[i] }, (_, k) => { const u = U[k]; return u ? `<a href="#u-${u.id}" class="hs l-${l}${u === A[0] ? ' a' : ''}${u === last ? ' z' : ''}"><i class="st s${store.level(u)}"></i><span>${esc(u.name)}</span></a>` : `<span class="hs l-${l}${i >= z || i < a ? ' no' : ''}" aria-hidden="true"></span>`; }).join(''); }).join(''); }).join('')}</div></div>`;
 }
 
 /* ---------- 文章の一覧 ---------- */
@@ -51,7 +51,7 @@ const rdStat = { '': () => true, 0: u => !st().read[u.id], 1: u => !!st().read[u
 function texts() {
   TF.lv ??= st().settings.lvl || ''; const L = TX.filter(u => (!TF.l || u.line === TF.l) && (!TF.lv || u.era === TF.lv) && (!TF.f || formOf(u) === TF.f) && rdStat[TF.s](u));
   const chips = (k, items) => `<div class="chips sw">${items.map(([v, n]) => `<button class="chip${k === 'l' && v ? ' l-' + v : ''}" data-tf="${k}|${v}" aria-pressed="${TF[k] === v}">${n}</button>`).join('')}</div>`;
-  main.innerHTML = head('文章', `${TX.length}本、${WORDS.toLocaleString()}字。分野・レベル・形式でさがせます`) + `<div class="fbar"><div class="wrap">${chips('l', [['', 'すべて'], ...READ.map(l => [l, LINES[l]])])}${chips('lv', [['', 'すべてのレベル'], ...ERAS.map(e => [e, e])])}${chips('f', [['', 'すべての形式'], ...Object.keys(FORMS).filter(f => TX.some(u => formOf(u) === f && (!TF.l || u.line === TF.l))).map(f => [f, { 論説: '論説・説明', 物語: '小説・物語', 随筆: '随筆・日記', 資料: '複数資料・討論', 思想: '思想・文章', 史話: '故事・史話', 詩: '漢詩' }[f]])])}</div></div><div class="wrap"><div class="lh"><h2>${L.length}本</h2><select data-tsel aria-label="読んだかどうか">${[['', 'すべて'], ['0', 'まだ読んでいない'], ['1', '読んだ・練習中'], ['2', '定着']].map(([v, n]) => `<option value="${v}" ${TF.s === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>${L.length ? `<div class="rdl">${L.map(rdCard).join('')}</div>` : '<p class="empty">あてはまる文章はありません。レベルや形式を広げてみてください。</p>'}</div>`;
+  main.innerHTML = head('文章', `${TX.length}本、${WORDS.toLocaleString()}字。分野・レベル・形式でさがせます`) + `<div class="fbar"><div class="wrap">${chips('l', [['', 'すべて'], ...READ.map(l => [l, LINES[l]])])}${chips('lv', [['', 'すべてのレベル'], ...ERAS.map(e => [e, e])])}${chips('f', [['', 'すべての形式'], ...Object.keys(FORMS).filter(f => TX.some(u => formOf(u) === f && (!TF.l || u.line === TF.l))).map(f => [f, { 論説: '論説・説明', 物語: '小説・物語', 随筆: '随筆・日記', 資料: '複数資料・討論', 思想: '思想・文章', 史話: '故事・史話', 詩: '漢詩・近代詩', 文語: '近代文語文' }[f]])])}</div></div><div class="wrap"><div class="lh"><h2>${L.length}本</h2><select data-tsel aria-label="読んだかどうか">${[['', 'すべて'], ['0', 'まだ読んでいない'], ['1', '読んだ・練習中'], ['2', '定着']].map(([v, n]) => `<option value="${v}" ${TF.s === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>${L.length ? `<div class="rdl">${L.map(rdCard).join('')}</div>` : '<p class="empty">あてはまる文章はありません。レベルや形式を広げてみてください。</p>'}</div>`;
 }
 
 /* ---------- 単元 ---------- */
@@ -123,7 +123,7 @@ function drill() {
     <section id="mocks"><h2>模試</h2><div class="shelf">${MOCKS.map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.note)}</span><em>${m.n}題・${m.min}分</em></button>`).join('')}</div></section>
     <section><h2>60秒ダッシュ</h2><div class="shelf sm">${Object.keys(SPRINT).map(l => `<a class="tile" href="#sprint-${l}"><b>${SPRINT[l][0]}</b><span>自己ベスト ${st().settings['sprint-' + l] || 0}問</span></a>`).join('')}</div></section>
     <section><h2>弱点と計画</h2><div class="tiles">${tile('weak', '弱点分析', 'まちがえ方の傾向から、次の問題を選ぶ')}${tile('plan', '学習計画', '試験日から逆算して、毎日の課題を出す')}</div></section>
-    <section><h2>自分で組み合わせる</h2><form id="cf"><fieldset><legend>範囲(選ばなければ全部)</legend>${[...READ, 'b'].map(l => `<div class="ug"><b class="ugh">${LINES[l]}</b>${ERAS.map(e => `<button type="button" class="chip l-${l}" data-cu="${l}|${e}" aria-pressed="${cfg.units.has(l + '|' + e)}">${e}</button>`).join('')}</div>`).join('')}</fieldset>
+    <section><h2>自分で組み合わせる</h2><form id="cf"><fieldset><legend>範囲(選ばなければ全部)</legend>${[...READ, 'b'].map(l => `<div class="ug"><b class="ugh">${LINES[l]}</b>${ERAS.filter(e => byLine[l].some(u => u.era === e && u.gens.length)).map(e => `<button type="button" class="chip l-${l}" data-cu="${l}|${e}" aria-pressed="${cfg.units.has(l + '|' + e)}">${e}</button>`).join('')}</div>`).join('')}</fieldset>
       <fieldset><legend>問題数</legend><div class="chips">${[5, 10, 15, 20, 30].map(n => `<button type="button" class="chip" data-cn="${n}" aria-pressed="${cfg.n === n}">${n}問</button>`).join('')}</div></fieldset>
       <div class="row"><button class="btn pri" data-act="custom" type="button">この内容で解く</button><button class="btn" data-act="sheet" type="button">プリントにする</button></div></form></section></div>`;
 }
@@ -133,8 +133,8 @@ const cfgItems = () => makeSet(cfgKeys(), cfg.n).sort((a, b) => UNITS.indexOf(GE
 function sheet(items, back = 'drill') {
   const ps = items.map(problem);
   main.innerHTML = `<div class="wrap sheet"><div class="noprint row"><button class="btn" data-go="${back}">戻る</button><button class="btn pri" data-act="print">印刷・PDFで保存</button>${back === 'drill' ? '<button class="btn" data-act="sheet">問題を作り直す</button>' : ''}</div>
-    <h1>国語プリント</h1><p class="nm">名前　　　　　　　　　　　　　　　　月　　日　　　／${ps.length}</p><ol class="pq">${ps.map((p, i) => `<li>${p.pass && p.pass !== ps[i - 1]?.pass ? `<div class="ppass"><h3>${esc(p.pass.name)}<small>　${esc(p.pass.src)}</small></h3>${p.pass.set ? `<p class="ps">${esc(p.pass.set)}</p>` : ''}<div class="pps">${reader.bodyHTML(p.pass, { gloss: false, yoko: true })}</div></div>` : ''}<div class="q">${rich(p.q)}</div>${p.fields[0].type === 'choice' ? `<div class="pc">${p.fields[0].choices.map((c, j) => `<span>${j + 1}. ${rich(c)}</span>`).join('')}</div>` : `<div class="pc">( ${p.fields[0].parts.map(esc).join(' / ')} )</div><p>答え　＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿</p>`}</li>`).join('')}</ol>
-    <h2 class="pb">解答</h2><ol class="pa">${ps.map(p => `<li><div class="ans"><span>${p.fields[0].type === 'choice' ? `${+p.fields[0].ans + 1}. ` : ''}${ansHTML(p.fields[0])}</span></div><p class="ps">${rich(p.sol[0])}</p></li>`).join('')}</ol></div>`; scrollTo(0, 0);
+    <h1>国語プリント</h1><p class="nm">名前　　　　　　　　　　　　　　　　月　　日　　　／${ps.length}</p><ol class="pq">${ps.map((p, i) => `<li>${p.pass && p.pass !== ps[i - 1]?.pass ? `<div class="ppass"><h3>${esc(p.pass.name)}<small>　${esc(p.pass.src)}</small></h3>${p.pass.set ? `<p class="ps">${esc(p.pass.set)}</p>` : ''}<div class="pps">${reader.bodyHTML(p.pass, { gloss: false, yoko: true })}</div></div>` : ''}<div class="q">${rich(p.q)}</div>${p.ess ? `<div class="pe" style="--n:${Math.min(8, Math.ceil(p.ess.lim / 30))}"></div>` : p.fields[0].type === 'choice' ? `<div class="pc">${p.fields[0].choices.map((c, j) => `<span>${j + 1}. ${rich(c)}</span>`).join('')}</div>` : `<div class="pc">( ${p.fields[0].parts.map(esc).join(' / ')} )</div><p>答え　＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿</p>`}</li>`).join('')}</ol>
+    <h2 class="pb">解答</h2><ol class="pa">${ps.map(p => p.ess ? `<li><p>${esc(p.ess.model)}</p><p class="ps">${esc(p.ess.ja)}<br>採点: ${p.ess.pts.map(x => `${esc(x[0])}(${x[2]})`).join('、')}</p></li>` : `<li><div class="ans"><span>${p.fields[0].type === 'choice' ? `${+p.fields[0].ans + 1}. ` : ''}${ansHTML(p.fields[0])}</span></div><p class="ps">${rich(p.sol[0])}</p></li>`).join('')}</ol></div>`; scrollTo(0, 0);
 }
 const startMock = id => { const m = MOCKS.find(x => x.id === id); player.start({ mode: 'mock', sid: id, title: m.name, back: id === 'dx' ? 'home' : 'drill', limit: m.min * 60, items: makeMock(m, 1 + Math.floor(Math.random() * 2e9)) }); };
 const askMock = async id => { const m = MOCKS.find(x => x.id === id); if (m && await ask(`${m.name}：${m.n}題・${m.min}分。始めますか?`, '始める')) startMock(id); };
@@ -152,7 +152,9 @@ const startBook = (i, id, from) => { const b = BOOKS.find(x => x.id === i), P0 =
 
 /* ---------- 記述 ---------- */
 const essRows = L => `<ul class="hard">${L.map(e => { const r = st().ess[e.id]; return `<li><a href="#e-${e.id}" class="l-c"><span class="stars" aria-label="難度${e.lvl}">${'★'.repeat(e.lvl)}</span><b>${rich(e.q)}</b><span class="hm">${esc(UNIT[e.unit].name)}　${e.lim}字</span><em class="${r ? r.best >= 1 ? 'ok' : 'mid' : ''}">${r ? r.best >= 1 ? '○' : `${Math.round(r.best * 100)}点` : ''}</em></a></li>`; }).join('')}</ul>`;
-function essays() { main.innerHTML = head('記述', `${ESS.length}題。観点ごとに点がつくので、何が書けていないかがわかります`) + `<div class="wrap"><section><h2>書き方を学ぶ</h2><p class="pre">${byLine.c.map(u => `<a class="l-c" href="#u-${u.id}"><i class="st s${store.level(u)}"></i>${esc(u.name)}</a>`).join('')}</p></section><section><h2>課題</h2>${essRows(ESS)}</section></div>`; }
+/** 二次型の大問の分け方 [見出し, 説明, あてはまる文章] */
+const NI = [['二次型　評論', '傍線部の説明、全体をふまえた100〜120字、漢字の書き取り。1題50分', u => u.line === 'g' && u.rs.length === 5], ['二次型　文学的文章', '小説・随筆の心情と表現を、短く言い切る。1題35分', u => u.line === 'g' && u.rs.length === 4], ['二次型　近代文語文', '明治の文語の評論を読む、一橋型。1題25分', u => u.form === '近代文語文'], ['二次型　古文', '現代語訳と、理由・心情・和歌の説明。1題30分', u => u.line === 'k'], ['二次型　漢文', '訳と、筆者の考えの説明。1題30分', u => u.line === 'h']];
+function essays() { main.innerHTML = head('記述', `${ESS.length}題。観点ごとに点がつくので、何が書けていないかがわかります`) + `<div class="wrap"><section><h2>書き方を学ぶ</h2><p class="pre">${byLine.c.map(u => `<a class="l-c" href="#u-${u.id}"><i class="st s${store.level(u)}"></i>${esc(u.name)}</a>`).join('')}</p></section>${NI.map(([n, note, f]) => { const L = TX.filter(u => isNiji(u) && f(u)); return `<section><h2>${n}<small>${L.length}題</small></h2><p class="lead">${note}</p><div class="rdl">${L.map(rdCard).join('')}</div></section>`; }).join('')}<section><h2>1問ずつの課題</h2>${essRows(ESS.filter(e => !e.kind))}</section></div>`; }
 
 /* ---------- 弱点分析 ---------- */
 const startWeak = (back = 'weak', planId) => { const L = WK.drill(10); if (!L.length) return toast('まだ弱点が見つかっていません'); const bad = wrongs(); player.start({ title: '弱点つぶし', back, plan: planId, items: L.map(k => { const i = bad.findIndex(b => b.startsWith(k + '#')); return i >= 0 ? split(bad.splice(i, 1)[0]) : { k, seed: newSeed(k) }; }) }); };
@@ -215,6 +217,7 @@ document.addEventListener('click', async e => {
   const rb = e.target.closest('.redon .rs b'); if (rb) { rb.classList.toggle('op'); return; }
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset, press = s => $$(s).forEach(b => b.setAttribute('aria-pressed', b === t));
   if (d.plan) { if (await plan.click(d, planGo)) { const y = scrollY; prev === 'home' ? home() : plan.page(main); scrollTo(0, y); } return; }
+  if (d.all) { const u = UNIT[d.all]; if (!st().read[u.id]) store.readLog(u.id, u.words, 0); player.start({ title: u.name, back: 'u-' + u.id, plan: st().plan ? 'u:' + u.id : undefined, items: essItems(u) }); return; }
   if (d.go) go(d.go); else if (d.start) startUnit(d.start); else if (d.skill) { const { u, g } = GEN[d.skill]; player.start({ title: g.ex ? `${u.name}　例題` : `${u.name}　${g.name}`, back: ['stats', 'weak'].includes(prev) || /^[wx]-/.test(prev) ? prev : 'u-' + u.id, ...(g.count > 1 ? { more: { keys: [d.skill] } } : {}), items: [{ k: d.skill, seed: newSeed(d.skill) }] }); }
   else if (d.lvset) { store.setting('lvl', d.lvset); TF.lv = d.lvset; if (prev === 'stats') stats(); else go('home'); }
   else if (d.mock) askMock(d.mock); else if (d.bgo) { const [i, id] = d.bgo.split('|'); startBook(+i, id); } else if (d.bg) { const [i, id, n] = d.bg.split('|'); startBook(+i, id, +n); }
@@ -226,7 +229,7 @@ document.addEventListener('click', async e => {
   else if (d.wl !== undefined) { wl = d.wl; waza(); }
   else if (d.one) player.start({ title: nt === 'fav' ? 'お気に入り' : '解き直し', back: 'stats', items: [split(d.one)] }); else if (d.clear) { store.clearWrong(d.clear); stats(); } else if (d.unfav) { store.toggleFav(d.unfav); stats(); }
   else if (d.act) ({
-    back: () => { let p = hist.pop(); while (p && (p === prev || p === 'play')) p = hist.pop(); go(p || 'home'); hist.pop(); }, review, weakgo: () => startWeak(), diag: () => askMock('dx'), sheet: () => sheet(cfgItems()), psheet: () => sheet(passItems(UNIT[d.u]), 'u-' + d.u), print: () => print(),
+    back: () => { let p = hist.pop(); while (p && (p === prev || p === 'play')) p = hist.pop(); go(p || 'home'); hist.pop(); }, review, weakgo: () => startWeak(), diag: () => askMock('dx'), sheet: () => sheet(cfgItems()), psheet: () => sheet(isNiji(UNIT[d.u]) ? essItems(UNIT[d.u]) : passItems(UNIT[d.u]), 'u-' + d.u), print: () => print(),
     mocks: () => { go('drill'); setTimeout(() => $('#mocks')?.scrollIntoView(), 80); }, install: async () => { if (!await promptInstall()) appPage(); },
     red: () => { const on = !st().settings.red; store.setting('red', on); document.body.classList.toggle('redon', on); t.setAttribute('aria-pressed', on); $$('.rs b.op').forEach(b => b.classList.remove('op')); toast(on ? '太字を隠しました。押すと1つずつ見えます' : '赤シートを外しました'); },
     ten: () => player.start({ title: UNIT[d.u].name + ' まとめテスト', back: 'u-' + d.u, plan: st().plan ? 'u:' + d.u : undefined, items: makeSet(unitKeys(UNIT[d.u]), 10) }), custom: () => player.start({ title: '組み合わせ演習', back: 'drill', items: cfgItems() }),

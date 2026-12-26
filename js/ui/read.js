@@ -1,6 +1,6 @@
 // 文章の画面: 本文(縦書き・語注・段落ごとの要点や訳・読む速さ)、設問、精読、要約
 import { $, $$, esc, rich, tabs, tabOf, setTab, toast, fmtTime } from './dom.js';
-import { problem, grade, plain, evPara, isText } from '../core/bank.js';
+import { problem, grade, plain, evPara, isText, isNiji, ESS_BY_ID } from '../core/bank.js';
 import * as store from '../core/store.js';
 import { CAUSE, guess } from '../core/weak.js';
 const st = store.state;
@@ -10,7 +10,7 @@ const st = store.state;
 function atoms(b, kun) {
   if (b.t === 'k') return { A: b.k.T.map(t => ({ at: t.at, n: t.len, h: t.p ? esc(t.p) : kun ? kanji(t) : esc(t.w) })), under: b.k.under, src: b.k.white };
   const A = [], under = []; let src = '', open = null;
-  for (const m of b.tx.matchAll(/\{(.+?)\|(.+?)\}|_([ア-ン]):|(_)|([\s\S])/gu)) {
+  for (const m of b.tx.matchAll(/\{(.+?)\|(.+?)\}|_([ア-ンa-e]):|(_)|([\s\S])/gu)) {
     if (m[1]) { A.push({ at: src.length, n: m[1].length, h: `<ruby>${esc(m[1])}<rt>${esc(m[2])}</rt></ruby>` }); src += m[1]; }
     else if (m[3]) open = [src.length, m[3]]; else if (m[4]) { if (open) under.push([open[0], src.length, open[1]]); open = null; }
     else if (m[5] === '／') A.push({ at: src.length, n: 0, h: '<br>' });
@@ -40,10 +40,12 @@ export const tableHTML = b => `<div class="tbw"><table class="dt"><caption>${esc
 const barHTML = b => { const mx = Math.max(...b.data.map(d => d[1])); return `<figure class="hb"><figcaption>${esc(b.title)}<small>(${esc(b.unit)})</small></figcaption>${b.data.map(([n, v]) => `<div title="${esc(n)}: ${v}"><span>${esc(n)}</span><i><b style="width:${v / mx * 100}%"></b></i><em>${v}</em></div>`).join('')}</figure>`; };
 export const tate = () => st().settings.tate !== 'yoko';
 const kunOn = () => st().settings.kun !== 'off';
-const isPoem = u => u.form === '漢詩';
+const isPoem = u => ['漢詩', '近代詩'].includes(u.form);
+/** 段落につくのが、要点(現代文)か、訳(古典と近代文語文)か */
+const hasYaku = u => u.line !== 'g' || u.form === '近代文語文';
 /** 本文。ja=要点・訳のボタンをつける、evs=[[設問番号, 根拠の文]] */
 export function bodyHTML(u, { ja = false, evs = [], gloss = true, yoko = false } = {}) {
-  const G = gloss ? u.gloss.map(g => ({ ...g })) : [], word = u.line === 'g' ? '要点' : '訳', v = tate() && !yoko; let n = 0;
+  const G = gloss ? u.gloss.map(g => ({ ...g })) : [], word = hasYaku(u) ? '訳' : '要点', v = tate() && !yoko; let n = 0;
   const one = (b, i) => { const t = isText(b); return `<div class="para${t ? '' : ' fig'}${b.t === 'k' ? ' kb' : ''}" data-p="${i}">${t ? `<p>${isPoem(u) ? '' : `<small class="pn2">${++n}</small>`}${b.who ? `<b class="who">${esc(b.who)}</b>` : ''}${textHTML(b, G, evs, kunOn())}</p>` : b.t === 'table' ? tableHTML(b) : barHTML(b)}${ja && b.ja ? `<button class="jb" data-ja="${i}" aria-expanded="false">${word}</button><p class="ja" hidden>${b.k ? `<span class="kd">${esc(b.k.kaki)}</span>` : ''}${esc(b.ja)}</p>` : ''}</div>`; };
   // 表やグラフは縦書きにできないので、文章の下に横書きで置く
   const T = u.body.map((b, i) => [b, i]), fig = T.filter(([b]) => !isText(b));
@@ -52,7 +54,7 @@ export function bodyHTML(u, { ja = false, evs = [], gloss = true, yoko = false }
 
 /* ---------- 画面 ---------- */
 let U = null, tm = null, showTxt = false, T0 = 0, pos = { t: 0, q: 0 }, sx = 0;
-const T = u => [['text', '本文'], ['qs', `設問<small>${u.qs.length}</small>`], ['deep', '精読'], ['all', u.line === 'g' ? '要約' : '訳・要約']];
+const T = u => [['text', '本文'], ['qs', isNiji(u) ? `記述<small>${u.rs.length}</small>` : `設問<small>${u.qs.length}</small>`], ['deep', '精読'], ['all', hasYaku(u) ? '訳・要約' : '要約']];
 export function leave() { if (tm) { clearInterval(tm.id); tm = null; } }
 /** hero は、単元の見出しを返す関数(app.js) */
 export function render(main, u, hero) {
@@ -61,23 +63,34 @@ export function render(main, u, hero) {
   const p = $('.tate', main); if (p) { p.scrollLeft = sx; p.onscroll = () => { sx = p.scrollLeft; unbub(); }; }
 }
 const title = u => `<header class="rt1"><p class="src">${esc(u.src)}</p>${u.set ? `<p>${rich(u.set)}</p>` : ''}</header>`;
-const tools = (u, ja) => `<div class="rtool"><button class="chip" data-r="tate" aria-label="縦書きと横書きを切りかえる">${tate() ? '横書きにする' : '縦書きにする'}</button><button class="chip" data-r="fz" aria-label="文字の大きさを変える">文字 ${['小', '中', '大'][st().settings.fz ?? 1]}</button>${u.line === 'h' ? `<button class="chip" data-r="kun" aria-pressed="${kunOn()}">訓点</button>` : ''}${ja ? `<button class="chip" data-r="allja" aria-pressed="false">${u.line === 'g' ? '要点を全部' : '訳を全部'}</button>` : ''}</div>`;
+const tools = (u, ja) => `<div class="rtool"><button class="chip" data-r="tate" aria-label="縦書きと横書きを切りかえる">${tate() ? '横書きにする' : '縦書きにする'}</button><button class="chip" data-r="fz" aria-label="文字の大きさを変える">文字 ${['小', '中', '大'][st().settings.fz ?? 1]}</button>${u.line === 'h' ? `<button class="chip" data-r="kun" aria-pressed="${kunOn()}">訓点</button>` : ''}${ja ? `<button class="chip" data-r="allja" aria-pressed="false">${hasYaku(u) ? '訳を全部' : '要点を全部'}</button>` : ''}</div>`;
 function text(u) {
   const r = st().read[u.id];
   return `${tools(u, true)}${title(u)}<article id="psg">${bodyHTML(u, { ja: true })}</article>
   <p class="lead">${tate() ? '右から左へ読みます。' : ''}点線の語を押すと、意味が出ます。</p>
-  <div class="rfoot"><p id="rst"><b>${u.words}字</b>${r ? `　${r.n}回読んだ${r.wpm ? `　前回 1分${r.wpm}字` : ''}` : ''}</p><button class="btn" data-r="time">時間を計って読む</button><button class="btn pri" data-r="toq">設問へ</button></div>`;
+  <div class="rfoot"><p id="rst"><b>${u.words}字</b>${r ? `　${r.n}回読んだ${r.wpm ? `　前回 1分${r.wpm}字` : ''}` : ''}</p><button class="btn" data-r="time">時間を計って読む</button><button class="btn pri" data-r="toq">${isNiji(u) ? '記述へ' : '設問へ'}</button></div>`;
 }
 /** 設問の採点状態 {a:{番号:選んだ番号}, seed, done, mid:{番号:[理由,記録id]}} */
 const D = u => store.draft(u.id) || { a: {}, seed: 499, done: 0 };
 const prob = (u, d, i) => problem({ k: u.id + '.q', seed: i * 1000 + d.seed });
+const swap = () => `<button class="swp" data-r="swap">${showTxt ? '設問を見る' : '本文を見る'}</button>`;
+/** 二次型の大問。小問ごとに書くことも、通して書くこともできる */
+function essays(u) {
+  return `<div class="split${showTxt ? ' txt' : ''}"><div class="sp-t">${tools(u, false)}${title(u)}<article id="psg">${bodyHTML(u)}</article></div><div class="sp-q">
+    <p class="lead">紙に書いて、採点だけここですることもできます。1題を通して${niMin(u)}分が目安です。</p><div class="row"><button class="btn pri" data-all="${u.id}">${u.rs.length}問を通して書く</button></div>
+    <ol class="qlist">${u.ess.map((id, i) => { const e = ESS_BY_ID[id], r = st().ess[id]; return `<li class="qi"><p class="qk">問${i + 1}　${esc(e.kind)}${r ? `<b>${r.best >= 1 ? '○' : Math.round(r.best * 100) + '点'}</b>` : ''}</p><div class="q">${rich(e.q)}<small>　${limText(e)}</small></div><div class="row"><a class="btn" href="#e-${id}">この問いを書く</a></div></li>`; }).join('')}</ol></div></div>${swap()}`;
+}
+/** 1題にかける時間の目安(分)。東大型の配分に合わせる */
+export const niMin = u => u.form === '近代文語文' ? 25 : u.line === 'g' ? u.rs.length === 5 ? 50 : 35 : 30;
+/** 字数の示し方。二次の解答欄は1行が30字ほどなので、行数もそえる */
+export const limText = e => e.kind === '漢字' ? '番号順に書く' : e.lim >= 100 ? `${e.lim}字以内` : `${e.lim}字以内(${Math.ceil(e.lim / 35)}行)`;
 function qs(u) {
+  if (isNiji(u)) return essays(u);
   const d = D(u), P = u.qs.map((_, i) => prob(u, d, i)), ok = P.filter((p, i) => grade(d.a[i], p.fields[0]) === 'ok').length, evs = d.done ? u.qs.map((q, i) => [i + 1, plain(q.ev)]).filter(e => e[1] !== '*') : [];
   return `<div class="split${showTxt ? ' txt' : ''}"><div class="sp-t">${tools(u, false)}${title(u)}<article id="psg">${bodyHTML(u, { evs })}</article></div><div class="sp-q">
     ${d.done ? `<div class="scr"><p class="big">${ok}<small>/ ${P.length}問</small></p><p>${ok === P.length ? '全問正解です。「精読」で読み方も確かめましょう。' : '根拠の文に、本文で印をつけました。どこを読めばよかったかを確かめましょう。'}</p><button class="btn" data-r="again">もう一度解く</button></div>` : ''}
     <ol class="qlist">${P.map((p, i) => { const f = p.fields[0], v = d.a[i], good = v === f.ans, m = d.mid?.[i], pa = evPara(u, u.qs[i]); return `<li class="qi${d.done ? good ? ' ok' : ' ng' : ''}"><p class="qk">問${i + 1}　${esc(u.qs[i].kind)}${d.done ? `<b>${good ? '○' : v === undefined ? '空欄' : '✓'}</b>` : ''}</p><div class="q">${rich(p.q)}</div><div class="choices">${f.choices.map((c, j) => `<button class="choice${d.done ? String(j) === f.ans ? ' good' : String(j) === v ? ' bad' : '' : ''}" data-qc="${i}|${j}" aria-pressed="${v === String(j)}" ${d.done ? 'disabled' : ''}>${rich(c)}</button>`).join('')}</div>${d.done ? `<div class="exp"><p>${rich(u.qs[i].s)}</p>${pa ? `<button class="evb" data-r="ev" data-n="${i + 1}">根拠　第${pa}段落を見る</button>` : ''}${m ? `<div class="why"><p>つまずいたのは?</p><div class="chips">${Object.entries(CAUSE).map(([c, [n]]) => `<button class="chip" data-qw="${i}|${c}" aria-pressed="${m[0] === c}">${n}</button>`).join('')}</div></div>` : ''}</div>` : ''}</li>`; }).join('')}</ol>
-    ${d.done ? '<div class="row"><button class="btn pri" data-tb="r|deep">精読へ</button><button class="btn" data-go="t">ほかの文章</button></div>' : `<div class="row"><button class="btn pri" data-r="mark">答え合わせ</button></div>`}</div></div>
-    <button class="swp" data-r="swap">${showTxt ? '設問を見る' : '本文を見る'}</button>`;
+    ${d.done ? '<div class="row"><button class="btn pri" data-tb="r|deep">精読へ</button><button class="btn" data-go="t">ほかの文章</button></div>' : `<div class="row"><button class="btn pri" data-r="mark">答え合わせ</button></div>`}</div></div>${swap()}`;
 }
 function deep(u) {
   return `<section><h2>読み方</h2>${u.syn.map(([e, s]) => `<div class="syn"><p class="qt">${esc(e)}</p><p>${rich(s)}</p></div>`).join('')}</section>
@@ -86,7 +99,7 @@ function deep(u) {
 }
 const sumLim = u => Math.ceil(u.sum.length / 10) * 10;
 function all(u) {
-  const lim = sumLim(u), g = u.line === 'g', X = u.body.filter(isText);
+  const lim = sumLim(u), g = !hasYaku(u), X = u.body.filter(isText);
   return `<section><h2>要約</h2><p>この文章を、${lim}字以内でまとめてみましょう。</p><textarea id="sumt" rows="4" data-lim="${lim}" aria-label="自分の要約"></textarea><p class="cnt">0 / ${lim}字</p><details><summary>要約の例</summary><p class="model">${esc(u.sum)}</p></details></section>
   <section><h2>${g ? '文章の組み立て' : u.line === 'h' ? '書き下し文と現代語訳' : '現代語訳'}</h2>${g ? `<ol class="steps">${X.filter(b => b.ja).map(b => `<li>${rich(b.ja)}</li>`).join('')}</ol>` : `<div class="pair">${X.map(b => `<div><p class="orig">${textHTML(b, [], [], false)}${b.k ? `<span class="kd">${esc(b.k.kaki)}</span>` : ''}</p><p>${esc(b.ja)}</p></div>`).join('')}</div>`}</section><div class="row"><button class="btn" data-act="psheet" data-u="${u.id}">本文と設問をプリントにする</button></div>`;
 }

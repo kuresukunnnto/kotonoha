@@ -4,16 +4,16 @@ const B = await import('../js/core/bank.js'), { plain } = B;
 ok(new Set(B.UNITS.map(u => u.id)).size === B.UNITS.length, '単元の名前の重複');
 for (const u of B.UNITS.filter(B.isRead)) {
   const paras = u.body.filter(b => b.tx).map(b => plain(b.tx)), all = paras.join('\n'), raw = u.body.map(b => b.tx || '').join('\n');
-  ok(B.formOf(u), `${u.id} 形式の分類 ${u.form}`); ok(u.body.every(b => b.t === 'g' || b.t === 'z' || b.ja), `${u.id} 要点・訳の抜け`); ok(u.sum && u.syn.length && u.qs.length >= 4 && u.trans.length, `${u.id} 要約・精読・設問・記述`);
+  ok(B.formOf(u), `${u.id} 形式の分類 ${u.form}`); ok(u.body.every(b => b.t === 'g' || b.t === 'z' || b.ja), `${u.id} 要点・訳の抜け`); ok(u.sum && u.syn.length && (B.isNiji(u) ? u.rs.length >= 3 : u.qs.length >= 4 && u.trans.length), `${u.id} 要約・精読・設問・記述`);
   u.gloss.forEach(g => ok(all.includes(plain(g.w)), `${u.id} 語注が本文にない: ${g.w}`));
   u.qs.forEach((q, i) => { ok(q.ev === '*' || paras.some(p => p.includes(plain(q.ev))), `${u.id} 設問${i + 1}の根拠が本文にない`); ok(q.w.length === 3 && new Set([q.a, ...q.w]).size === 4, `${u.id} 設問${i + 1}の選択肢`); ok(q.s, `${u.id} 設問${i + 1}の解説`); });
   u.trans.forEach((t, i) => ok(t.a.replace(/\s/g, '').length <= t.lim, `${u.id} 記述${i + 1}の解答例が字数をこえる(${t.a.length}/${t.lim})`));
   for (const m of raw.matchAll(/\[(\d)\]/g)) ok(u.qs.some(q => q.q.includes(`[${m[1]}]`)), `${u.id} 空所${m[1]}の設問`);
-  for (const m of raw.matchAll(/_([ア-オ]):/g)) ok(u.qs.some(q => (q.q + q.s).includes(m[1])), `${u.id} 傍線部${m[1]}の設問`);
+  for (const m of raw.matchAll(/_([ア-オa-e]):/g)) ok((u.qs.some(q => (q.q + q.s).includes(m[1])) || u.rs.some(r => r.q.includes(m[1]) || (r.kind === '漢字' && /[a-e]/.test(m[1])))), `${u.id} 傍線部${m[1]}の設問`);
 }
 // 出典と照合した原文(古文・漢文・小説)が、うっかり変わっていないか
 const G = JSON.parse(fs.readFileSync(ROOT + 'tests/genbun/genbun.json', 'utf8')), textOf = u => u.body.filter(b => b.tx).map(b => plain(b.tx)).join('\n');
-for (const u of B.UNITS.filter(u => /^[kh]-/.test(u.id) || G[u.id])) ok(G[u.id]?.本文 === textOf(u), `${u.id} 照合ずみの原文とちがう(直すときは出典を見て、tests/genbun/genbun.json もそろえる)`);
+for (const u of B.UNITS.filter(u => /^[kh]2?-/.test(u.id) || G[u.id])) ok(G[u.id]?.本文 === textOf(u), `${u.id} 照合ずみの原文とちがう(直すときは出典を見て、tests/genbun/genbun.json もそろえる)`);
 for (const [k, { g }] of Object.entries(B.GEN)) for (let i = 0; i < g.count; i++) for (const r of [1, 500, 998]) {
   const p = B.problem({ k, seed: i * 1000 + r }), f = p.fields[0]; ok(p.q && p.hint && p.sol[0], `${k} ${i} 問題文・ヒント・解説`);
   if (f.type === 'choice') ok(f.choices.length === 4 && new Set(f.choices).size === 4 && B.grade(f.ans, f) === 'ok', `${k} ${i} 選択肢`);

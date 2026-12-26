@@ -22,9 +22,9 @@ export function page(el) {
     <div class="row full"><button class="btn" data-plan="edit">計画を変える</button><button class="btn" data-plan="del">計画を消す</button></div></div>`;
 }
 function form(el, p) {
-  F ||= { lvl: p?.lvl || store.state().settings.lvl || ERAS[0], essay: p?.essay ?? true }; const d = new Date(); d.setDate(d.getDate() + 1);
+  F ||= { lvl: p?.lvl || store.state().settings.lvl || '中3', essay: p?.essay ?? true }; const d = new Date(); d.setDate(d.getDate() + 1);
   el.innerHTML = `<div class="phead"><div class="wrap"><h1>学習計画</h1><p>試験日から逆算して、毎日の課題を出します</p></div></div><div class="wrap pf"><label class="fld">試験の名前<input class="sq" id="pn" maxlength="30" value="${esc(F.name ?? p?.name ?? '')}" placeholder="例：共通テスト"></label><label class="fld">試験の日(まだ先なら、およその日で)<input class="sq" id="pd" type="date" min="${store.today(d)}" value="${esc(F.date ?? p?.date ?? '')}"></label>
-    <p class="fl0">どのレベルから始めますか?</p><div class="chips">${ERAS.map(l => `<button class="chip" data-plan="lvl" data-l="${l}" aria-pressed="${F.lvl === l}">${l}</button>`).join('')}</div><p class="fl0">記述も入れますか?</p><div class="chips"><button class="chip" data-plan="ess" data-v="1" aria-pressed="${F.essay}">入れる</button><button class="chip" data-plan="ess" data-v="" aria-pressed="${!F.essay}">入れない</button></div>
+    <p class="fl0">どのレベルから始めますか?</p><div class="chips">${ERAS.map(l => `<button class="chip" data-plan="lvl" data-l="${l}" aria-pressed="${F.lvl === l}">${l}</button>`).join('')}</div><p class="fl0">記述と、二次型(東大・京大・一橋型)の文章も入れますか?</p><div class="chips"><button class="chip" data-plan="ess" data-v="1" aria-pressed="${F.essay}">入れる</button><button class="chip" data-plan="ess" data-v="" aria-pressed="${!F.essay}">入れない</button></div>
     <label class="fld">このアプリに使える時間(1日)<select id="pm">${[15, 20, 30, 45, 60, 90, 120].map(n => `<option value="${n}" ${n === +(F.min ?? p?.min ?? 30) ? 'selected' : ''}>${n}分</option>`).join('')}</select></label>
     <div class="row"><button class="btn pri" data-plan="save">この内容で計画をつくる</button>${p ? '<button class="btn" data-plan="cancel">やめる</button>' : ''}</div></div>`;
 }

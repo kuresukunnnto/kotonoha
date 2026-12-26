@@ -9,11 +9,11 @@ export const READ = ['g', 'k', 'h'];
 export const isRead = u => u.psg;
 export const LV = ['', '基本', '標準', '発展', '難関'];
 /** 学習レベルを、問題の難しさ4段階に直す */
-const eraLv = e => [1, 1, 2, 2, 3, 4][ERAS.indexOf(e)];
+const eraLv = e => [1, 1, 1, 2, 2, 3, 4, 4][ERAS.indexOf(e)];
 export const UNIT = Object.fromEntries(UNITS.map(u => [u.id, u]));
 export const byLine = Object.fromEntries(Object.keys(LINES).map(l => [l, UNITS.filter(u => u.line === l)]));
 /** 文章の形式を、さがしやすい形にまとめる */
-export const FORMS = { 論説: ['論説', '説明文'], 物語: ['小説', '物語', '説話', '歌物語', '軍記', '歴史物語'], 随筆: ['随筆', '日記'], 資料: ['複数資料', '討論', '読み比べ'], 思想: ['思想', '古文評論', '文章'], 史話: ['故事', '史伝', '小話'], 詩: ['漢詩'] };
+export const FORMS = { 論説: ['論説', '説明文'], 物語: ['小説', '物語', '説話', '歌物語', '軍記', '歴史物語'], 随筆: ['随筆', '日記', '紀行'], 資料: ['複数資料', '討論', '読み比べ'], 思想: ['思想', '古文評論', '文章'], 史話: ['故事', '史伝', '小話'], 詩: ['漢詩', '近代詩', '短歌・俳句'], 文語: ['近代文語文'] };
 export const formOf = u => Object.keys(FORMS).find(k => FORMS[k].includes(u.form));
 export const ESS_BY_ID = Object.fromEntries(ESS.map(e => [e.id, e]));
 export const cut = (s, n) => s.length > n ? s.slice(0, n) + '…' : s;
@@ -59,7 +59,7 @@ export const itemOf = seed => Math.floor(seed / 1000);
 export const valid = k => k.startsWith('e.') ? !!ESS_BY_ID[k.slice(2)] : !!GEN[k];
 export const validItem = ({ k, seed }) => valid(k) && (k.startsWith('e.') || itemOf(seed) < GEN[k].g.count);
 export function problem({ k, seed }) {
-  if (k.startsWith('e.')) { const e = ESS_BY_ID[k.slice(2)]; return { kind: 'ess', ess: e, q: e.q, name: '記述', pass: e.pass ? UNIT[e.pass] : undefined, ev: '', u: UNIT[e.unit], lv: e.lvl, fields: [], hint: `使う言葉の例: ${e.words.join('、')}`, sol: [e.model] }; }
+  if (k.startsWith('e.')) { const e = ESS_BY_ID[k.slice(2)]; return { kind: 'ess', ess: e, q: e.q, name: e.kind || '記述', pass: e.pass ? UNIT[e.pass] : undefined, ev: '', u: UNIT[e.unit], lv: e.lvl, fields: [], hint: '', sol: [e.model] }; }
   const { u, g } = GEN[k], i = itemOf(seed); if (!(i < g.count)) throw new Error(`${k} に項目${i}はない`);
   return { ...g.make(u, i, rng(seed)), kind: 'gen', name: g.ex ? '例題' + EXNO[k] : g.name, u, lv: g.lv };
 }
@@ -87,6 +87,9 @@ export function choose(keys, lvs, prev) {
 export const unitKeys = u => u.gens.map(g => u.id + '.' + g.id);
 /** 文章1題分の設問 */
 export const passItems = (u, n = 99, r = null) => u.qs.slice(0, n).map((_, i) => ({ k: u.id + '.q', seed: i * 1000 + 1 + (r ? r.int(998) : 499) }));
+/** 二次型の大問。文章1題分の記述 */
+export const isNiji = u => !!u.rs?.length;
+export const essItems = u => u.ess.map(id => ({ k: 'e.' + id, seed: 0 }));
 /** n問の組。同じ項目が2回出ないようにする */
 export function makeSet(keys, n, lvs) {
   const out = [], seen = new Set(); let prev = null;
@@ -97,15 +100,22 @@ export function makeSet(keys, n, lvs) {
 // ---- 模試のかたち ----
 const reads = (l, ...e) => byLine[l].filter(u => !e.length || e.includes(u.era)), base = (...e) => byLine.b.filter(u => !e.length || e.includes(u.era));
 const passes = (r, us, n) => r.shuffle(us.filter(u => u.qs.length >= 4)).slice(0, n).sort((a, b) => UNITS.indexOf(a) - UNITS.indexOf(b)).flatMap(u => passItems(u, 4, r));
+const daimon = (r, l, n, f = () => true) => r.shuffle(byLine[l].filter(u => u.ess.length === n && isNiji(u) && f(u)))[0], bun = u => ['小説', '随筆'].includes(u.form);
+const HY = r => essItems(daimon(r, 'g', 5)), BU = r => essItems(daimon(r, 'g', 4, bun)), KO = r => essItems(daimon(r, 'k', 4)), KA = r => essItems(daimon(r, 'h', 4)), BG = r => essItems(daimon(r, 'g', 3, u => u.form === '近代文語文')), YO = r => [{ k: 'e.' + r.shuffle(ESS.filter(e => e.unit === 'c-200ji'))[0].id, seed: 0 }];
 const gr = (r, us, n) => r.shuffle(us.flatMap(u => u.xs.map((_, i) => ({ k: `${u.id}.x${i + 1}`, seed: 1 + r.int(998) })))).slice(0, n);
 export const MOCKS = [
+  { id: 'c3', name: '中学範囲の確認テスト', note: '口語文法・漢字・語句と、やさしい文章2題', n: 20, min: 25, make: r => [...gr(r, base('中学'), 12), ...passes(r, reads('g', '中学'), 1), ...passes(r, [...reads('k', '中学'), ...reads('h', '中学')], 1)] },
   { id: 'j', name: '高校入試レベル', note: '現代文・古文・漢文を1題ずつ', n: 12, min: 20, make: r => READ.flatMap(l => passes(r, reads(l, '中3'), 1)) },
   { id: 'h', name: '高1・高2の実力', note: '3分野の文章と、古典文法・句形', n: 18, min: 35, make: r => [...gr(r, base('高1', '高2'), 6), ...READ.flatMap(l => passes(r, reads(l, '高1', '高2'), 1))] },
   { id: 'k', name: '共通テスト型', note: '現代文2題と古文・漢文。時間配分の練習に', n: 16, min: 45, make: r => [...passes(r, reads('g', '高2', '共通テスト', '標準'), 2), ...passes(r, reads('k', '高2', '共通テスト', '標準'), 1), ...passes(r, reads('h', '高2', '共通テスト', '標準'), 1)] },
   { id: 'd', name: '難関 現代文', note: '抽象度の高い文章を2題', n: 8, min: 35, make: r => passes(r, reads('g', '標準', '難関'), 2) },
   { id: 'c', name: '古典だけ', note: '古文・漢文を2題ずつ', n: 16, min: 35, make: r => [...passes(r, reads('k', '高1', '高2', '共通テスト', '標準', '難関'), 2), ...passes(r, reads('h', '高1', '高2', '共通テスト', '標準', '難関'), 2)] },
   { id: 'g', name: '文法・句形 総合', note: '例題を全範囲から', n: 20, min: 15, make: r => gr(r, base(), 20) },
-  { id: 'e', name: '記述', note: '2題。自動の判定と自己採点', n: 2, min: 35, make: r => r.shuffle(ESS.filter(e => e.lvl >= 2)).slice(0, 2).map(e => ({ k: 'e.' + e.id, seed: 0 })) },
+  { id: 'e', name: '記述', note: '2題。自動の判定と自己採点', n: 2, min: 35, make: r => r.shuffle(ESS.filter(e => e.lvl >= 2 && !e.kind)).slice(0, 2).map(e => ({ k: 'e.' + e.id, seed: 0 })) },
+  { id: 't', name: '東大型(文科)', note: '評論・古文・漢文・文学的文章の4題を、全部記述で', n: 17, min: 150, make: r => [...HY(r), ...KO(r), ...KA(r), ...BU(r)] },
+  { id: 'ky', name: '京大型', note: '評論・文学的文章・古文の3題。長めに説明する', n: 13, min: 120, make: r => [...HY(r), ...BU(r), ...KO(r)] },
+  { id: 'hi', name: '一橋型', note: '評論・近代文語文・200字要約', n: 9, min: 100, make: r => [...HY(r), ...BG(r), ...YO(r)] },
+  { id: 'os', name: '阪大型(文学部)', note: '東大型と同じ4題を、より短い時間で', n: 17, min: 120, make: r => [...HY(r), ...BU(r), ...KO(r), ...KA(r)] },
   { id: 'dx', name: '実力診断', note: '中3から共通テストまでの現代文で、始めるレベルを決める', n: 16, min: 25, make: r => ['中3', '高1', '高2', '共通テスト'].flatMap(e => passes(r, reads('g', e), 1)) },
 ];
 export const makeMock = (m, seed) => m.make(rng(seed));

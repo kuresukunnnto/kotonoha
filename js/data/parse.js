@@ -7,7 +7,7 @@
 //   D 話し手 | 発言      G 題 | 列;列 | 値;値 …(表)      Z 題 | 単位 | 項目:値;項目:値(棒グラフ)
 //   J 直前の段落の、要点(現代文)か現代語訳(古文・漢文)
 //   W 本文での形=見出し | 意味
-//   Q 種類 | 問い | 正解 | 誤答 // 誤答 // 誤答 | 根拠になる本文(表やグラフなら *) | 解説
+//   Q 種類 | 問い | 正解 | 誤答 // 誤答 // 誤答 | 根拠になる本文(表やグラフなら *) | 解説 | 配点(共通テスト型だけ)
 //   K 本文の一節 | 読み方の解説
 //   V 記述の問い | 字数 | 解答例 | 採点のポイント      M 要約
 //   R 種類 | 字数 | 問い | 模範解答 | 解説 | 観点=語,語=点 // 観点=語=点 …(二次型の記述。点の合計は100。語のうち1つが答案にあれば○)
@@ -42,7 +42,7 @@ export function parse(...texts) {
     else if (t === 'Z') { need(3); u.body.push({ t: 'bar', title: f[0], unit: f[1], data: f[2].split(';').map(x => x.split(':')).map(([a, v]) => [a, +v]), ja: '' }); }
     else if (t === 'J') { if (!last || last.ja) bad('要点・訳の相手がない'); last.ja = l.slice(2); }
     else if (t === 'W') { need(2); const [w, d = w] = f[0].split('='); u.gloss.push({ w, d, m: f[1] }); }
-    else if (t === 'Q') { need(6); u.qs.push({ kind: f[0], q: f[1].replace(/\\n/g, '\n'), a: f[2], w: three(f[3]), ev: f[4], s: f[5] }); }
+    else if (t === 'Q') { need(6, 7); u.qs.push({ kind: f[0], q: f[1].replace(/\\n/g, '\n'), a: f[2], w: three(f[3]), ev: f[4], s: f[5], pt: +f[6] || 0 }); }
     else if (t === 'K') { need(2); u.syn.push(f); }
     else if (t === 'V') { need(4); u.trans.push({ q: f[0], lim: +f[1], a: f[2], pt: f[3] }); }
     else if (t === 'R') { need(6); u.rs.push({ kind: f[0], lim: +f[1], q: f[2].replace(/\\n/g, '\n'), model: f[3], ja: f[4], pts: f[5].split(' // ').map(p => p.match(/^(.+)=([^=]+)=(\d+)$/) || bad('観点の書き方')).map(([, n, w, s]) => { if (!(+s > 0)) bad('観点の点数'); return [n, w.split(','), +s]; }) }); }

@@ -20,6 +20,9 @@ for (const [k, { g }] of Object.entries(B.GEN)) for (let i = 0; i < g.count; i++
   else { const left = f.parts.map((x, j) => j), out = []; let s = f.ans; const go = () => { if (!s) return true; for (const j of [...left]) if (s === f.parts[j] || s.startsWith(f.parts[j] + ' ')) { const o = s; s = s.slice(f.parts[j].length + 1); left.splice(left.indexOf(j), 1); out.push(j); if (go()) return true; s = o; left.push(j); out.pop(); } return false; }; ok(go() && B.grade(out.join(','), f) === 'ok' && f.parts.join(' ') !== f.ans, `${k} ${i} 並べかえ`); }
 }
 for (const m of B.MOCKS) for (let s = 1; s < 40; s++) { const L = B.makeMock(m, s); ok(L.length === m.n && L.every(B.validItem) && new Set(L.map(x => x.k + '#' + B.itemOf(x.seed))).size === m.n, `模試 ${m.id} ${s}`); }
+// 共通テスト型: 大問は3回分ずつ、配点は大問ごとに決まった点、1回で200点
+B.DAI.forEach(([n, , pt], i) => { const L = B.ktUnits(i + 1); ok(L.length === 3, `${n} の回数`); L.forEach(u => ok(u.qs.reduce((a, q) => a + q.pt, 0) === pt, `${u.id} 配点`)); });
+for (const m of B.MOCKS.filter(m => m.max)) for (let s = 1; s < 20; s++) ok(B.makeMock(m, s).reduce((a, it) => a + B.problem(it).pt, 0) === m.max, `模試 ${m.id} の満点`);
 B.ESS.forEach(e => { ok(e.pts.reduce((a, p) => a + p[2], 0) === 100, `${e.id} 配点`); ok(B.essCheck(e, e.model).every(Boolean), `${e.id} 模範解答が観点を満たす`); ok(B.wordCount(e.model) <= e.lim, `${e.id} 模範解答の字数`); });
 B.WAZA.forEach(w => ok(B.UNIT[w.unit] && B.GEN[w.drill], `奥の手 ${w.id}`)); ok(B.examplesOf('いと').length > 0, '用例の検索');
 const walk = d => fs.readdirSync(ROOT + d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : e.name.endsWith('.js') ? [`${d}/${e.name}`] : []), sw = fs.readFileSync(ROOT + 'sw.js', 'utf8'), list = JSON.parse(sw.match(/const APP=(\[[^\]]*\])/)[1]);

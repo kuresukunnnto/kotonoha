@@ -330,3 +330,8 @@ section{margin:24px 0}
 @media(min-width:960px){.passage.tate{height:clamp(360px,calc(100vh - 330px),640px)}.split .tate{height:calc(100vh - 230px)}.psgs .tate{height:calc(100vh - 330px)}}
 @media(orientation:landscape) and (max-height:560px){.passage.tate{height:calc(100dvh - 90px)}}
 @media print{.passage.tate{writing-mode:horizontal-tb;height:auto;overflow:visible}}
+/* 共通テスト型の模試: 大問の見出しと、大問ごとの結果 */
+.pal .dj{width:auto;border-radius:3px;padding:0 8px;border-color:transparent;background:var(--wash);color:var(--sub);font-size:13px}.dais{max-width:900px;margin:18px auto;padding:0 16px}.dais td:first-child b{color:var(--ln)}
+/* 模試で本文のある問題: スマホでは選択肢を問いの下に流し、ボタンだけを画面の下に残す(長い選択肢で本文が隠れないように) */
+@media(max-width:959px) and (orientation:portrait){.play.mock.hp .psgs:has(.tate){max-height:none}.play.mock.hp .dock{position:static;border:0;box-shadow:none;padding-bottom:84px}.play.mock.hp .acts{position:fixed;inset:auto 0 0;z-index:6;max-width:none;margin:0;background:var(--paper);border-top:1px solid var(--rule);padding:9px 12px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 18px #191d4514}}
+button.tile{display:flex;flex-direction:column;justify-content:flex-start;text-align:left}.tiles+.lead{margin-top:10px}.dais .cite{margin-top:10px}

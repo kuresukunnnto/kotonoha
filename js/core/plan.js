@@ -1,11 +1,11 @@
 // 学習計画。試験日・始めるレベル・1日に使える時間から、その日の課題を毎回計算する(画面には依存しない)
-import { byLine, UNIT, ERAS, WAZA } from './bank.js';
+import { byLine, UNIT, ERAS, WAZA, isKt } from './bank.js';
 import { state, today, dueSkills, wrongList, mastery } from './store.js';
 const DAY = 864e5, at = s => new Date(s + 'T00:00:00').getTime();
 export const daysLeft = (p, now = new Date()) => Math.max(0, Math.round((at(p.date) - at(today(now))) / DAY));
-/** 1周で進む順番。レベルの低い方から、文章の間に土台と記述をはさむ。記述を入れない計画では、二次型も出さない */
+/** 1周で進む順番。レベルの低い方から、文章の間に土台と記述をはさむ。記述を入れない計画では、二次型も出さない。共通テスト本番型は模試のためにとっておく */
 export const planUnits = p => ERAS.slice(Math.max(0, ERAS.indexOf(p.lvl))).filter(e => p.essay || e !== '二次' || p.lvl === '二次').flatMap(e => {
-  const Q = ['g', 'k', 'h', 'b', ...(p.essay ? ['c'] : [])].map(l => byLine[l].filter(u => u.era === e)), n = Q.map(q => q.length), out = [];
+  const Q = ['g', 'k', 'h', 'b', ...(p.essay ? ['c'] : [])].map(l => byLine[l].filter(u => u.era === e && !isKt(u))), n = Q.map(q => q.length), out = [];
   while (Q.some(q => q.length)) { let b = -1; Q.forEach((q, i) => { if (q.length && (b < 0 || q.length / n[i] > Q[b].length / n[b])) b = i; }); out.push(Q[b].shift().id); } return out;
 });
 /** 1周目が終わったとみなす単元 */
@@ -28,7 +28,7 @@ export function tasks(p, now = new Date()) {
   } else {
     const weak = [...byLine.g, ...byLine.k, ...byLine.h, ...byLine.b].sort((a, b) => mastery(a).m - mastery(b).m).slice(0, 6), u = weak[day % weak.length];
     out.push({ id: d + ':x', line: u.line, name: u.name, note: '弱かった単元をもう一度', go: 'unit', u: u.id });
-    if (ph === 2 || day % 3 === 0) { const M = [['k', '共通テスト型の模試'], ['c', '古典だけの模試'], ['d', '難関の現代文'], ...(p.essay ? [['t', '東大型の模試'], ['ky', '京大型の模試'], ['hi', '一橋型の模試']] : [])], m = M[(ph === 2 ? day : Math.floor(day / 3)) % M.length]; T('mock', 'g', m[1], '時間を計って解き、まちがいを直す', 'mock:' + m[0]); }
+    if (ph === 2 || day % 3 === 0) { const M = [['ka', '共通テスト 第1回'], ['kb', '共通テスト 第2回'], ['kc', '共通テスト 第3回'], ['kx', '共通テスト 組みかえ'], ['c', '古典だけの模試'], ['d', '難関の現代文'], ...(p.essay ? [['t', '東大型の模試'], ['ky', '京大型の模試'], ['hi', '一橋型の模試']] : [])], m = M[(ph === 2 ? day : Math.floor(day / 3)) % M.length]; T('mock', 'g', m[1], '時間を計って解き、まちがいを直す', 'mock:' + m[0]); }
     else if (p.essay) T('ess', 'c', '記述', '1題を書いて、観点ごとに採点する', 'ess');
   }
   const R = Object.entries(state().read).filter(([id, r]) => UNIT[id] && today(new Date(r.t)) !== d).sort((a, b) => a[1].t - b[1].t);

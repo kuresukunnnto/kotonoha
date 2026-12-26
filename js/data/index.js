@@ -5,11 +5,12 @@ import meisaku from './meisaku.js'; import kobun1 from './kobun1.js'; import kob
 import kanbun1 from './kanbun1.js'; import kanbun2 from './kanbun2.js';
 import dodai from './dodai.js'; import chugaku from './chugaku.js';
 import niji1 from './niji1.js'; import niji2 from './niji2.js'; import niji3 from './niji3.js'; import niji4 from './niji4.js';
+import kt1 from './kt1.js'; import kt2 from './kt2.js'; import kt3 from './kt3.js'; import kt4 from './kt4.js'; import kt5 from './kt5.js';
 import { TEXT, ESSAYS } from './kijutsu.js';
 export { plain };
 /** 学習レベル。「中学」は中学範囲の復習、「二次」は国公立二次型の長い文章と記述 */
 export const ERAS = ['中学', '中3', '高1', '高2', '共通テスト', '標準', '難関', '二次'];
-const ALL = parse(g1, g2, g3, meisaku, kobun1, kobun2, kanbun1, kanbun2, dodai, TEXT, chugaku, niji1, niji2, niji3, niji4), rank = u => 'gkhbc'.indexOf(u.line) * 10 + ERAS.indexOf(u.era);
+const ALL = parse(g1, g2, g3, meisaku, kobun1, kobun2, kanbun1, kanbun2, dodai, TEXT, chugaku, niji1, niji2, niji3, niji4, kt1, kt2, kt3, kt4, kt5), rank = u => 'gkhbc'.indexOf(u.line) * 10 + ERAS.indexOf(u.era);
 /** 路線・レベルの順にそろえる。同じレベルの中は、書いた順 */
 export const UNITS = ALL.map((u, i) => [rank(u), i, u]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
 /** 記述の課題。文章についた R の行は、その文章の大問の小問になる(二次型) */

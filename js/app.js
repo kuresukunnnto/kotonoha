@@ -1,6 +1,6 @@
 // 画面の切りかえと各ページ
 import { $, $$, esc, rich, icon, toast, ask, copy, saveFile, fmtTime, ansHTML, tabs, tabOf, setTab } from './ui/dom.js';
-import { UNITS, UNIT, GEN, EX, EXNO, ESS, ESS_BY_ID, ERAS, FORMS, formOf, WAZA, WAZA_BY_ID, LINES, LV, MOCKS, SPRINT, BOOKS, TOTAL, byLine, READ, wazaOf, wazaUnit, makeMock, makeSet, newSeed, problem, choose, unitKeys, valid, validItem, pages, bookItem, norm, plain, passItems, examplesOf, essItems, isNiji } from './core/bank.js';
+import { UNITS, UNIT, GEN, EX, EXNO, ESS, ESS_BY_ID, ERAS, FORMS, formOf, WAZA, WAZA_BY_ID, LINES, LV, MOCKS, SPRINT, BOOKS, TOTAL, byLine, READ, wazaOf, wazaUnit, makeMock, makeSet, newSeed, problem, choose, unitKeys, valid, validItem, pages, bookItem, norm, plain, passItems, examplesOf, essItems, isNiji, isKt, ktUnits, kaiOf, DAI, daiMock } from './core/bank.js';
 import * as store from './core/store.js';
 import * as player from './ui/player.js';
 import * as reader from './ui/read.js';
@@ -120,24 +120,35 @@ const cfg = { units: new Set(), n: 10 };
 function drill() {
   main.innerHTML = head('演習', `読解の設問、文法・句形、語句、記述。番号つきの問題が${TOTAL}問`) + `<div class="wrap">
     <section><h2>問題集<small>${TOTAL}問</small></h2><div class="spines s4">${BOOKS.map(b => `<a class="b${b.id}" href="#b-${b.id}"><i>${b.mark}</i><b>${b.name}</b></a>`).join('')}<a class="b4" href="#e"><i>赤</i><b>記述</b></a></div></section>
-    <section id="mocks"><h2>模試</h2><div class="shelf">${MOCKS.map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.note)}</span><em>${m.n}題・${m.min}分</em></button>`).join('')}</div></section>
+    <section><h2>共通テスト</h2><div class="tiles">${tile('kt', '共通テスト対策', '90分・200点の本番型模試、大問ごとの練習、解き方')}</div></section>
+    <section id="mocks"><h2>模試</h2><div class="shelf">${MOCKS.filter(m => !m.max).map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.note)}</span><em>${m.n}題・${m.min}分</em></button>`).join('')}</div></section>
     <section><h2>60秒ダッシュ</h2><div class="shelf sm">${Object.keys(SPRINT).map(l => `<a class="tile" href="#sprint-${l}"><b>${SPRINT[l][0]}</b><span>自己ベスト ${st().settings['sprint-' + l] || 0}問</span></a>`).join('')}</div></section>
     <section><h2>弱点と計画</h2><div class="tiles">${tile('weak', '弱点分析', 'まちがえ方の傾向から、次の問題を選ぶ')}${tile('plan', '学習計画', '試験日から逆算して、毎日の課題を出す')}</div></section>
     <section><h2>自分で組み合わせる</h2><form id="cf"><fieldset><legend>範囲(選ばなければ全部)</legend>${[...READ, 'b'].map(l => `<div class="ug"><b class="ugh">${LINES[l]}</b>${ERAS.filter(e => byLine[l].some(u => u.era === e && u.gens.length)).map(e => `<button type="button" class="chip l-${l}" data-cu="${l}|${e}" aria-pressed="${cfg.units.has(l + '|' + e)}">${e}</button>`).join('')}</div>`).join('')}</fieldset>
       <fieldset><legend>問題数</legend><div class="chips">${[5, 10, 15, 20, 30].map(n => `<button type="button" class="chip" data-cn="${n}" aria-pressed="${cfg.n === n}">${n}問</button>`).join('')}</div></fieldset>
       <div class="row"><button class="btn pri" data-act="custom" type="button">この内容で解く</button><button class="btn" data-act="sheet" type="button">プリントにする</button></div></form></section></div>`;
 }
+/* ---------- 共通テスト ---------- */
+function kt() {
+  const M = MOCKS.filter(m => m.max), best = n => Math.max(-1, ...st().mocks.filter(m => m.name === n).map(m => +m.score)), rec = m => { const b = best(m.name); return b < 0 ? '' : `　最高 ${b}点`; };
+  main.innerHTML = head('共通テスト対策', '2027年度の配点(近代以降の文章110点、古文45点、漢文45点)と、90分の時間に合わせた練習') + `<div class="wrap">
+    <section><h2>本番型の模試</h2><div class="tiles">${M.map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name.replace('共通テスト ', ''))}</b><span>${esc(m.note)}</span><em>${m.min}分・${m.max}点満点${rec(m)}</em></button>`).join('')}</div><p class="lead">初めて読む文章で力を試すために、大問ごとの練習より先に受けるのがおすすめです。紙で解くときは、プリントにできます。</p><div class="row">${M.filter(m => m.id !== 'kx').map(m => `<button class="btn" data-msheet="${m.id}">${m.name.slice(-3)}をプリントに</button>`).join('')}</div></section>
+    <section><h2>解き方を学ぶ</h2><p class="pre">${byLine.b.filter(u => /^b-t\d$/.test(u.id)).map(u => `<a class="l-b" href="#u-${u.id}"><i class="st s${store.level(u)}"></i>${esc(u.name)}</a>`).join('')}</p></section>
+    ${DAI.map(([n, what, p, t], i) => `<section><h2>${n}　${what}<small>${p}点・${t}分</small></h2><div class="tiles">${ktUnits(i + 1).map(u => `<button class="tile l-${u.line}" data-mock="${u.id}"><b>${esc(u.name)}</b><span>${esc(u.src)}</span><em>${kaiOf(u)}・${u.words}字・${u.qs.length}問${rec(daiMock(u))}</em></button>`).join('')}</div></section>`).join('')}
+    <p class="lead">大問は、時間を計って解きます。時間を気にせずに読むときは、<a href="#t">文章の一覧</a>から開けます。</p></div>`;
+}
 const cfgKeys = () => UNITS.filter(u => u.line !== 'c' && (!cfg.units.size || cfg.units.has(u.line + '|' + u.era))).flatMap(unitKeys);
 /** 同じ本文の設問が続くように並べる */
 const cfgItems = () => makeSet(cfgKeys(), cfg.n).sort((a, b) => UNITS.indexOf(GEN[a.k].u) - UNITS.indexOf(GEN[b.k].u) || a.seed - b.seed);
-function sheet(items, back = 'drill') {
+function sheet(items, back = 'drill', title = '国語プリント') {
   const ps = items.map(problem);
   main.innerHTML = `<div class="wrap sheet"><div class="noprint row"><button class="btn" data-go="${back}">戻る</button><button class="btn pri" data-act="print">印刷・PDFで保存</button>${back === 'drill' ? '<button class="btn" data-act="sheet">問題を作り直す</button>' : ''}</div>
-    <h1>国語プリント</h1><p class="nm">名前　　　　　　　　　　　　　　　　月　　日　　　／${ps.length}</p><ol class="pq">${ps.map((p, i) => `<li>${p.pass && p.pass !== ps[i - 1]?.pass ? `<div class="ppass"><h3>${esc(p.pass.name)}<small>　${esc(p.pass.src)}</small></h3>${p.pass.set ? `<p class="ps">${esc(p.pass.set)}</p>` : ''}<div class="pps">${reader.bodyHTML(p.pass, { gloss: false, yoko: true })}</div></div>` : ''}<div class="q">${rich(p.q)}</div>${p.ess ? `<div class="pe" style="--n:${Math.min(8, Math.ceil(p.ess.lim / 30))}"></div>` : p.fields[0].type === 'choice' ? `<div class="pc">${p.fields[0].choices.map((c, j) => `<span>${j + 1}. ${rich(c)}</span>`).join('')}</div>` : `<div class="pc">( ${p.fields[0].parts.map(esc).join(' / ')} )</div><p>答え　＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿</p>`}</li>`).join('')}</ol>
+    <h1>${esc(title)}</h1><p class="nm">名前　　　　　　　　　　　　　　　　月　　日　　　／${ps.length}</p><ol class="pq">${ps.map((p, i) => `<li>${p.pass && p.pass !== ps[i - 1]?.pass ? `<div class="ppass"><h3>${esc(p.pass.name)}<small>　${esc(p.pass.src)}</small></h3>${p.pass.set ? `<p class="ps">${esc(p.pass.set)}</p>` : ''}<div class="pps">${reader.bodyHTML(p.pass, { gloss: false, yoko: true })}</div></div>` : ''}<div class="q">${rich(p.q)}${p.pt ? `(${p.pt}点)` : ''}</div>${p.ess ? `<div class="pe" style="--n:${Math.min(8, Math.ceil(p.ess.lim / 30))}"></div>` : p.fields[0].type === 'choice' ? `<div class="pc">${p.fields[0].choices.map((c, j) => `<span>${j + 1}. ${rich(c)}</span>`).join('')}</div>` : `<div class="pc">( ${p.fields[0].parts.map(esc).join(' / ')} )</div><p>答え　＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿</p>`}</li>`).join('')}</ol>
     <h2 class="pb">解答</h2><ol class="pa">${ps.map(p => p.ess ? `<li><p>${esc(p.ess.model)}</p><p class="ps">${esc(p.ess.ja)}<br>採点: ${p.ess.pts.map(x => `${esc(x[0])}(${x[2]})`).join('、')}</p></li>` : `<li><div class="ans"><span>${p.fields[0].type === 'choice' ? `${+p.fields[0].ans + 1}. ` : ''}${ansHTML(p.fields[0])}</span></div><p class="ps">${rich(p.sol[0])}</p></li>`).join('')}</ol></div>`; scrollTo(0, 0);
 }
-const startMock = id => { const m = MOCKS.find(x => x.id === id); player.start({ mode: 'mock', sid: id, title: m.name, back: id === 'dx' ? 'home' : 'drill', limit: m.min * 60, items: makeMock(m, 1 + Math.floor(Math.random() * 2e9)) }); };
-const askMock = async id => { const m = MOCKS.find(x => x.id === id); if (m && await ask(`${m.name}：${m.n}題・${m.min}分。始めますか?`, '始める')) startMock(id); };
+const mockOf = id => MOCKS.find(x => x.id === id) || (UNIT[id] && isKt(UNIT[id]) ? daiMock(UNIT[id]) : null);
+const startMock = id => { const m = mockOf(id); player.start({ mode: 'mock', sid: id, title: m.name, back: id === 'dx' ? 'home' : m.max ? 'kt' : 'drill', max: m.max, limit: m.min * 60, items: makeMock(m, 1 + Math.floor(Math.random() * 2e9)) }); };
+const askMock = async id => { const m = mockOf(id); if (m && await ask(`${m.name}：${m.n}問・${m.min}分${m.max ? `・${m.max}点満点` : ''}。始めますか?`, '始める')) startMock(id); };
 const startSprint = id => { const c = SPRINT[id]; if (!c) return go('drill'); const k = choose(c[1]); player.start({ mode: 'sprint', sid: id, title: c[0], back: 'drill', limit: 60, more: { keys: c[1] }, items: [{ k, seed: newSeed(k) }] }); };
 function review() { const wr = wrongs().slice(0, 12).map(split), due = store.dueSkills().filter(k => GEN[k] && !wr.some(w => w.k === k)).slice(0, 20 - wr.length).map(k => ({ k, seed: newSeed(k) })), items = [...due, ...wr]; if (!items.length) return toast('いまは復習する問題がありません'); player.start({ title: '復習', back: 'home', items }); }
 
@@ -198,7 +209,7 @@ function appPage() { main.innerHTML = head('ホーム画面に追加', 'アプ�
 
 /* ---------- ルーター ---------- */
 let prev = '', hist = [];
-const TAB = [[/^(x|x-.*|u-b-.*)$/, 'x'], [/^(t|u-[gkh]-.*)$/, 't'], [/^(w|w-.*)$/, 'w'], [/^stats/, 'stats'], [/^(drill|sprint.*|b|b-.*|e|e-.*|u-c-.*|weak|mock.*)$/, 'drill'], [/^play/, '']];
+const TAB = [[/^(x|x-.*|u-b-.*)$/, 'x'], [/^(t|u-[gkh]-.*)$/, 't'], [/^(w|w-.*)$/, 'w'], [/^stats/, 'stats'], [/^(drill|sprint.*|b|b-.*|e|e-.*|u-c-.*|kt|weak|mock.*)$/, 'drill'], [/^play/, '']];
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'home'; if (prev === 'play' && h !== 'play') player.leave(); reader.leave(); if (h !== prev) { hist.push(prev); hist = hist.slice(-30); } prev = h;
   main.onclick = main.oninput = main.onchange = main.onkeydown = null; document.body.classList.toggle('playing', h === 'play'); document.body.classList.toggle('redon', !!st().settings.red);
@@ -208,7 +219,7 @@ function route() {
   else if (r && a === 'b') { const [n, ...id] = r.split('-'); book(+n, id.join('-')); }
   else if (r && a === 'e') { const e = ESS_BY_ID[r]; if (!e) return essays(); swap('e'); player.start({ title: '記述', back: 'e', items: [{ k: 'e.' + r, seed: 0 }] }); }
   else if (r && a === 'sprint') { swap('drill'); startSprint(r); } else if (r && a === 'mock') { swap('drill'); drill(); askMock(r); }
-  else ({ home, drill, stats, search, t: texts, x: examples, w: waza, b: books, e: essays, weak, plan: () => plan.page(main), app: appPage }[h] || home)();
+  else ({ home, drill, stats, search, t: texts, x: examples, kt, w: waza, b: books, e: essays, weak, plan: () => plan.page(main), app: appPage }[h] || home)();
   if (h !== 'play') scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
@@ -220,7 +231,7 @@ document.addEventListener('click', async e => {
   if (d.all) { const u = UNIT[d.all]; if (!st().read[u.id]) store.readLog(u.id, u.words, 0); player.start({ title: u.name, back: 'u-' + u.id, plan: st().plan ? 'u:' + u.id : undefined, items: essItems(u) }); return; }
   if (d.go) go(d.go); else if (d.start) startUnit(d.start); else if (d.skill) { const { u, g } = GEN[d.skill]; player.start({ title: g.ex ? `${u.name}　例題` : `${u.name}　${g.name}`, back: ['stats', 'weak'].includes(prev) || /^[wx]-/.test(prev) ? prev : 'u-' + u.id, ...(g.count > 1 ? { more: { keys: [d.skill] } } : {}), items: [{ k: d.skill, seed: newSeed(d.skill) }] }); }
   else if (d.lvset) { store.setting('lvl', d.lvset); TF.lv = d.lvset; if (prev === 'stats') stats(); else go('home'); }
-  else if (d.mock) askMock(d.mock); else if (d.bgo) { const [i, id] = d.bgo.split('|'); startBook(+i, id); } else if (d.bg) { const [i, id, n] = d.bg.split('|'); startBook(+i, id, +n); }
+  else if (d.mock) askMock(d.mock); else if (d.msheet) sheet(makeMock(mockOf(d.msheet), 1), 'kt', mockOf(d.msheet).name); else if (d.bgo) { const [i, id] = d.bgo.split('|'); startBook(+i, id); } else if (d.bg) { const [i, id, n] = d.bg.split('|'); startBook(+i, id, +n); }
   else if (d.cu) { cfg.units.has(d.cu) ? cfg.units.delete(d.cu) : cfg.units.add(d.cu); t.setAttribute('aria-pressed', cfg.units.has(d.cu)); } else if (d.cn) { cfg.n = +d.cn; press('[data-cn]'); }
   else if (d.nt) { nt = d.nt; stats(); } else if (d.tb) { const [n, v] = d.tb.split('|'); setTab(n, v); const y = scrollY, r = $('.tabs.stick'), top = r ? r.previousElementSibling.offsetHeight : 0; route(); scrollTo(0, t.closest('.tabs') ? Math.min(y, top) : 0); }
   else if (d.tf) { const [k, v] = d.tf.split('|'), x = $$('.fbar .chips').map(c => c.scrollLeft); TF[k] = v; texts(); $$('.fbar .chips').forEach((c, i) => { c.scrollLeft = x[i]; }); }

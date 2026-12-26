@@ -29,10 +29,10 @@ const choice = (r, ans, wrong) => { const c = r.shuffle([ans, ...wrong]); return
 export const isText = b => b.t === 'p' || b.t === 'k';
 /** 根拠の文がある段落の番号(1から)。表やグラフなら0 */
 export const evPara = (u, q) => q.ev === '*' ? 0 : u.body.filter(isText).findIndex(b => plain(b.tx).includes(plain(q.ev))) + 1;
-const TIP = { 図表: '条件に番号をつけて、表やグラフに1つずつ当てはめましょう。', 指示語: '直前の1〜2文から候補を選び、「それ」に入れて読んでみましょう。', 空所: '空所の前後の文が、逆・理由・言いかえ・例のどれでつながるかを決めましょう。', 主旨: '具体例ではなく、くり返し出てくる主張と、最後の段落を見ましょう。', 心情: '「出来事→気持ち→行動」の3つに分けて、本文に書いてある行動や様子から考えましょう。', 理由: '「なぜか」の答えは、傍線部の前後にある「〜から」「〜ので」や、対になる説明にあります。', 主語: '敬語があるか、「を・に・ば・ど」で主語が変わっていないかを確かめましょう。', 解釈: '助動詞と重要語を先に訳し、それに合わない選択肢を消しましょう。', 文法: '下の語が何形かと、上の語の活用形を確かめましょう。', 句形: '返り点にしたがって読み、決まった形(句形)の意味をあてはめましょう。', 表現: '「どんな効果か」は、その場面の気持ちや展開と結びつけて選びましょう。', 語句: '前後の文脈に入れてみて、意味が通るかを確かめましょう。' };
+const TIP = { 図表: '条件に番号をつけて、表やグラフに1つずつ当てはめましょう。', 指示語: '直前の1〜2文から候補を選び、「それ」に入れて読んでみましょう。', 空所: '空所の前後の文が、逆・理由・言いかえ・例のどれでつながるかを決めましょう。', 主旨: '具体例ではなく、くり返し出てくる主張と、最後の段落を見ましょう。', 心情: '「出来事→気持ち→行動」の3つに分けて、本文に書いてある行動や様子から考えましょう。', 理由: '「なぜか」の答えは、傍線部の前後にある「〜から」「〜ので」や、対になる説明にあります。', 主語: '敬語があるか、「を・に・ば・ど」で主語が変わっていないかを確かめましょう。', 解釈: '助動詞と重要語を先に訳し、それに合わない選択肢を消しましょう。', 文法: '下の語が何形かと、上の語の活用形を確かめましょう。', 句形: '返り点にしたがって読み、決まった形(句形)の意味をあてはめましょう。', 表現: '「どんな効果か」は、その場面の気持ちや展開と結びつけて選びましょう。', 漢字: '傍線部の熟語を、文の意味から思いうかべ、選択肢も1つずつ漢字に直してみましょう。', 和歌: '五七五七七に切り、だれが、だれに、何を伝えようとした歌かを、前後の文から決めましょう。', 比較: '「両方に書かれていること」と「片方だけに書かれていること」を分けてから、選択肢を見ましょう。', 会話: '空所の前後の発言が、何の話をしているかを決め、資料にもどって確かめましょう。', ノート: 'ノートの見出しと、空所の前後の言葉から、本文のどの部分のまとめかを決めましょう。', 語句: '前後の文脈に入れてみて、意味が通るかを確かめましょう。' };
 const ALLEX = UNITS.flatMap(u => u.exs);
 const G = {
-  q: { name: '読解の設問', n: u => u.qs.length, make(u, i, r) { const q = u.qs[i], p = evPara(u, q); return { pass: u, tag: q.kind, ev: q.ev, q: q.q, fields: [choice(r, q.a, q.w)], hint: TIP[q.kind] || (p ? `第${p}段落をもう一度読みましょう。` : '表やグラフを見直しましょう。'), sol: [q.s, ...(p ? [`根拠(第${p}段落): ${plain(q.ev)}`] : [])] }; } },
+  q: { name: '読解の設問', n: u => u.qs.length, make(u, i, r) { const q = u.qs[i], p = evPara(u, q); return { pass: u, tag: q.kind, pt: q.pt, ev: q.ev, q: q.q, fields: [choice(r, q.a, q.w)], hint: TIP[q.kind] || (p ? `第${p}段落をもう一度読みましょう。` : '表やグラフを見直しましょう。'), sol: [q.s, ...(p ? [`根拠(第${p}段落): ${plain(q.ev)}`] : [])] }; } },
   o: { name: '順番に並べる', n: u => u.os.length, make(u, i, r) { const o = u.os[i]; let c = r.shuffle(o.parts); for (let t = 0; t < 9 && c.join(' ') === o.parts.join(' '); t++) c = r.shuffle(o.parts); return { q: o.ja, fields: [{ type: 'order', parts: c, ans: o.parts.join(' '), jp: 1 }], hint: `最初は「${o.parts[0]}」です。`, sol: [o.s] }; } },
   e: { name: '語句の意味', n: u => u.exs.length, make(u, i, r) { const [w, m] = u.exs[i], near = u.exs.filter(x => x[1] !== m), o = r.shuffle(near.length >= 3 ? near : ALLEX.filter(x => x[1] !== m)).slice(0, 3); return { q: `「${w}」の意味として正しいものはどれか。`, fields: [choice(r, m, o.map(x => x[1]))], hint: '漢字をあてたり、にている現代語とのちがいを考えたりしてみましょう。', sol: [`**${w}**…${m}`, 'ほかの選択肢: ' + o.map(x => `${x[0]}…${x[1]}`).join('　')] }; } },
 };
@@ -89,6 +89,14 @@ export const unitKeys = u => u.gens.map(g => u.id + '.' + g.id);
 export const passItems = (u, n = 99, r = null) => u.qs.slice(0, n).map((_, i) => ({ k: u.id + '.q', seed: i * 1000 + 1 + (r ? r.int(998) : 499) }));
 /** 二次型の大問。文章1題分の記述 */
 export const isNiji = u => !!u.rs?.length;
+/** 共通テスト型の大問。id は「路線-t大問番号+回」(g-t1a = 第1回の第1問)。設問には配点がつく */
+export const isKt = u => /^[gkh]-t\d[abc]$/.test(u.id);
+/** 大問の [名前, 中身, 配点, 目安の分]。2027年度の配点(近代以降の文章110点、古典90点)に合わせる。残りの5分は見直し */
+export const DAI = [['第1問', '評論', 45, 21], ['第2問', '小説', 45, 19], ['第3問', '実用文・資料', 20, 11], ['第4問', '古文', 45, 17], ['第5問', '漢文', 45, 17]];
+export const KAI = { a: '第1回', b: '第2回', c: '第3回' };
+export const daiOf = u => isKt(u) ? +u.id[3] : 0;
+export const kaiOf = u => KAI[u.id[4]];
+export const ktUnits = n => UNITS.filter(u => daiOf(u) === n).sort((a, b) => a.id < b.id ? -1 : 1);
 export const essItems = u => u.ess.map(id => ({ k: 'e.' + id, seed: 0 }));
 /** n問の組。同じ項目が2回出ないようにする */
 export function makeSet(keys, n, lvs) {
@@ -98,16 +106,20 @@ export function makeSet(keys, n, lvs) {
 }
 
 // ---- 模試のかたち ----
-const reads = (l, ...e) => byLine[l].filter(u => !e.length || e.includes(u.era)), base = (...e) => byLine.b.filter(u => !e.length || e.includes(u.era));
+const reads = (l, ...e) => byLine[l].filter(u => !isKt(u) && (!e.length || e.includes(u.era))), base = (...e) => byLine.b.filter(u => !e.length || e.includes(u.era));
 const passes = (r, us, n) => r.shuffle(us.filter(u => u.qs.length >= 4)).slice(0, n).sort((a, b) => UNITS.indexOf(a) - UNITS.indexOf(b)).flatMap(u => passItems(u, 4, r));
 const daimon = (r, l, n, f = () => true) => r.shuffle(byLine[l].filter(u => u.ess.length === n && isNiji(u) && f(u)))[0], bun = u => ['小説', '随筆'].includes(u.form);
 const HY = r => essItems(daimon(r, 'g', 5)), BU = r => essItems(daimon(r, 'g', 4, bun)), KO = r => essItems(daimon(r, 'k', 4)), KA = r => essItems(daimon(r, 'h', 4)), BG = r => essItems(daimon(r, 'g', 3, u => u.form === '近代文語文')), YO = r => [{ k: 'e.' + r.shuffle(ESS.filter(e => e.unit === 'c-200ji'))[0].id, seed: 0 }];
+/** 共通テストの1回分。回を決めないときは、大問ごとに別の回から選ぶ */
+const KT = (r, kai) => DAI.flatMap((_, i) => { const L = ktUnits(i + 1); return passItems(kai ? L.find(u => u.id.endsWith(kai)) : L[r.int(L.length)], 99, r); });
 const gr = (r, us, n) => r.shuffle(us.flatMap(u => u.xs.map((_, i) => ({ k: `${u.id}.x${i + 1}`, seed: 1 + r.int(998) })))).slice(0, n);
 export const MOCKS = [
   { id: 'c3', name: '中学範囲の確認テスト', note: '口語文法・漢字・語句と、やさしい文章2題', n: 20, min: 25, make: r => [...gr(r, base('中学'), 12), ...passes(r, reads('g', '中学'), 1), ...passes(r, [...reads('k', '中学'), ...reads('h', '中学')], 1)] },
   { id: 'j', name: '高校入試レベル', note: '現代文・古文・漢文を1題ずつ', n: 12, min: 20, make: r => READ.flatMap(l => passes(r, reads(l, '中3'), 1)) },
   { id: 'h', name: '高1・高2の実力', note: '3分野の文章と、古典文法・句形', n: 18, min: 35, make: r => [...gr(r, base('高1', '高2'), 6), ...READ.flatMap(l => passes(r, reads(l, '高1', '高2'), 1))] },
-  { id: 'k', name: '共通テスト型', note: '現代文2題と古文・漢文。時間配分の練習に', n: 16, min: 45, make: r => [...passes(r, reads('g', '高2', '共通テスト', '標準'), 2), ...passes(r, reads('k', '高2', '共通テスト', '標準'), 1), ...passes(r, reads('h', '高2', '共通テスト', '標準'), 1)] },
+  ...Object.keys(KAI).map(k => ({ id: 'k' + k, name: `共通テスト 本番型 ${KAI[k]}`, note: '大問5つを通して解く。構成・配点・時間を本番にそろえた', n: 37, min: 90, max: 200, make: r => KT(r, k) })),
+  { id: 'kx', name: '共通テスト 本番型 組みかえ', note: '3回分の大問を、入れかえて出す。2周目に', n: 37, min: 90, max: 200, make: r => KT(r) },
+  { id: 'k', name: '共通テスト 短縮版', note: '現代文2題と古文・漢文を、4問ずつ', n: 16, min: 45, make: r => [...passes(r, reads('g', '高2', '共通テスト', '標準'), 2), ...passes(r, reads('k', '高2', '共通テスト', '標準'), 1), ...passes(r, reads('h', '高2', '共通テスト', '標準'), 1)] },
   { id: 'd', name: '難関 現代文', note: '抽象度の高い文章を2題', n: 8, min: 35, make: r => passes(r, reads('g', '標準', '難関'), 2) },
   { id: 'c', name: '古典だけ', note: '古文・漢文を2題ずつ', n: 16, min: 35, make: r => [...passes(r, reads('k', '高1', '高2', '共通テスト', '標準', '難関'), 2), ...passes(r, reads('h', '高1', '高2', '共通テスト', '標準', '難関'), 2)] },
   { id: 'g', name: '文法・句形 総合', note: '例題を全範囲から', n: 20, min: 15, make: r => gr(r, base(), 20) },
@@ -118,9 +130,12 @@ export const MOCKS = [
   { id: 'os', name: '阪大型(文学部)', note: '東大型と同じ4題を、より短い時間で', n: 17, min: 120, make: r => [...HY(r), ...BU(r), ...KO(r), ...KA(r)] },
   { id: 'dx', name: '実力診断', note: '中3から共通テストまでの現代文で、始めるレベルを決める', n: 16, min: 25, make: r => ['中3', '高1', '高2', '共通テスト'].flatMap(e => passes(r, reads('g', e), 1)) },
 ];
+/** 大問1つだけの模試 */
+export const daiMock = u => { const [n, , max, min] = DAI[daiOf(u) - 1]; return { id: u.id, name: `${n} ${u.name}`, n: u.qs.length, min, max, make: r => passItems(u, 99, r) }; };
 export const makeMock = (m, seed) => m.make(rng(seed));
 /** 60秒ダッシュ。すぐ答えられる文法の四択だけを使う */
-export const SPRINT = { a: ['古文の文法・語句', byLine.b.filter(u => u.id.startsWith('b-k')).flatMap(u => u.gens.filter(g => g.id !== 'o').map(g => u.id + '.' + g.id))], b: ['漢文・現代文の知識', byLine.b.filter(u => !u.id.startsWith('b-k')).flatMap(u => u.gens.filter(g => g.id !== 'o').map(g => u.id + '.' + g.id))] };
+const quick = u => !/^b-t[1-5]$/.test(u.id);
+export const SPRINT = { a: ['古文の文法・語句', byLine.b.filter(u => u.id.startsWith('b-k')).flatMap(u => u.gens.filter(g => g.id !== 'o').map(g => u.id + '.' + g.id))], b: ['漢文・現代文の知識', byLine.b.filter(u => !u.id.startsWith('b-k') && quick(u)).flatMap(u => u.gens.filter(g => g.id !== 'o').map(g => u.id + '.' + g.id))] };
 
 // ---- 問題集(番号つき) ----
 export const BOOKS = [

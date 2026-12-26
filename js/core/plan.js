@@ -3,8 +3,8 @@ import { byLine, UNIT, ERAS, WAZA } from './bank.js';
 import { state, today, dueSkills, wrongList, mastery } from './store.js';
 const DAY = 864e5, at = s => new Date(s + 'T00:00:00').getTime();
 export const daysLeft = (p, now = new Date()) => Math.max(0, Math.round((at(p.date) - at(today(now))) / DAY));
-/** 1周で進む順番。レベルの低い方から、文章の間に土台と記述をはさむ */
-export const planUnits = p => ERAS.slice(Math.max(0, ERAS.indexOf(p.lvl))).flatMap(e => {
+/** 1周で進む順番。レベルの低い方から、文章の間に土台と記述をはさむ。記述を入れない計画では、二次型も出さない */
+export const planUnits = p => ERAS.slice(Math.max(0, ERAS.indexOf(p.lvl))).filter(e => p.essay || e !== '二次' || p.lvl === '二次').flatMap(e => {
   const Q = ['g', 'k', 'h', 'b', ...(p.essay ? ['c'] : [])].map(l => byLine[l].filter(u => u.era === e)), n = Q.map(q => q.length), out = [];
   while (Q.some(q => q.length)) { let b = -1; Q.forEach((q, i) => { if (q.length && (b < 0 || q.length / n[i] > Q[b].length / n[b])) b = i; }); out.push(Q[b].shift().id); } return out;
 });
@@ -24,11 +24,11 @@ export function tasks(p, now = new Date()) {
   if (ph === 0) {
     // 日数に余裕があるときは、週に数回だけ新しい単元を出す
     const left = planUnits(p).filter(u => !doneUnit(p, u)), doneToday = planUnits(p).filter(u => { const t = (p.done || {})['u:' + u]; return t && today(new Date(t)) === d; }), per = pace(p, now).per, n = Math.min(4, per >= .5 ? Math.max(1, Math.ceil(per - .15)) : 1);
-    [...doneToday, ...left].slice(0, Math.max(n, doneToday.length)).forEach(u => out.push({ id: 'u:' + u, line: UNIT[u].line, name: UNIT[u].name, note: { g: '時間を計って読み、設問を解いて、要約する', k: '訳を見ずに読み、設問のあと、訳と見比べて音読する', h: '訓点で読み、設問のあと、書き下し文を音読する', b: '解説を赤シートで読み、10問テストで確かめる', c: '型を読んで、課題を1つ書く' }[UNIT[u].line], go: 'unit', u }));
+    [...doneToday, ...left].slice(0, Math.max(n, doneToday.length)).forEach(u => out.push({ id: 'u:' + u, line: UNIT[u].line, name: UNIT[u].name, note: { n: '時間を計って読み、記述を通して書いて、観点ごとに採点する', g: '時間を計って読み、設問を解いて、要約する', k: '訳を見ずに読み、設問のあと、訳と見比べて音読する', h: '訓点で読み、設問のあと、書き下し文を音読する', b: '解説を赤シートで読み、10問テストで確かめる', c: '型を読んで、課題を1つ書く' }[UNIT[u].psg && UNIT[u].era === '二次' ? 'n' : UNIT[u].line], go: 'unit', u }));
   } else {
     const weak = [...byLine.g, ...byLine.k, ...byLine.h, ...byLine.b].sort((a, b) => mastery(a).m - mastery(b).m).slice(0, 6), u = weak[day % weak.length];
     out.push({ id: d + ':x', line: u.line, name: u.name, note: '弱かった単元をもう一度', go: 'unit', u: u.id });
-    if (ph === 2 || day % 3 === 0) { const m = [['k', '共通テスト型の模試'], ['c', '古典だけの模試'], ['d', '難関の現代文']][day % 3 === 0 ? Math.floor(day / 3) % 3 : day % 3]; T('mock', 'g', m[1], '時間を計って解き、まちがいを直す', 'mock:' + m[0]); }
+    if (ph === 2 || day % 3 === 0) { const M = [['k', '共通テスト型の模試'], ['c', '古典だけの模試'], ['d', '難関の現代文'], ...(p.essay ? [['t', '東大型の模試'], ['ky', '京大型の模試'], ['hi', '一橋型の模試']] : [])], m = M[(ph === 2 ? day : Math.floor(day / 3)) % M.length]; T('mock', 'g', m[1], '時間を計って解き、まちがいを直す', 'mock:' + m[0]); }
     else if (p.essay) T('ess', 'c', '記述', '1題を書いて、観点ごとに採点する', 'ess');
   }
   const R = Object.entries(state().read).filter(([id, r]) => UNIT[id] && today(new Date(r.t)) !== d).sort((a, b) => a[1].t - b[1].t);

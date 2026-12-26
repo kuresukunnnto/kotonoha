@@ -114,7 +114,7 @@ table.mk{width:100%;border-collapse:collapse;font-weight:400;font-size:14px}.mk 
 .exq{border-radius:3px!important}.cu,.ch{color:var(--sub);font-size:14px}.cf{font-size:18px;max-width:100%;overflow-x:auto}
 
 /* プリント */
-.sheet h1{font-size:26px;margin:14px 0 4px}.nm{border-bottom:1px solid;padding-bottom:4px}.pq,.pa{list-style:decimal;padding-left:28px}.pq li{break-inside:avoid;margin-bottom:12px}.pq .sp{height:90px}.pc{display:flex;flex-wrap:wrap;gap:4px 20px}.ps{font-size:14px;color:var(--sub)}
+.sheet h1{font-size:26px;margin:14px 0 4px}.nm{border-bottom:1px solid;padding-bottom:4px}.pq,.pa{list-style:decimal;padding-left:28px}.pq li:has(.ppass){break-inside:auto}.pq li>.pe,.pq li>.q{break-inside:avoid}.pq li>.q{break-after:avoid}.pq li:not(:has(.ppass)){break-inside:avoid}.pq li{margin-bottom:12px}.pq .sp{height:90px}.pc{display:flex;flex-wrap:wrap;gap:4px 20px}.pe{height:calc(var(--n)*34px);margin:8px 0;border:1px solid;background:repeating-linear-gradient(transparent 0 33px,#8886 33px 34px)}.ps{font-size:14px;color:var(--sub)}
 @media print{#nav,.noprint,#toast{display:none!important}body{padding:0;background:#fff;color:#000;font-size:11pt}.pb{break-before:page}:root{color-scheme:light}}
 @media(min-width:700px){.map{margin:0;border:1px solid var(--rule);border-radius:4px;overflow:clip}.nums b{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -186,7 +186,7 @@ section{margin:24px 0}
 .legend{margin-top:8px}.legend .ln{width:18px;height:4px;background:var(--ln)}.legend .st{width:13px;height:13px}
 /* 単元 */
 .uh1{padding-bottom:10px!important}.uhd{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px}.uhd p{margin:0;font-size:14px;color:#c9cef0;display:flex;gap:6px;align-items:center}.uhd .st{width:14px;height:14px;--ln:#fff;--paper:#191d45}.uhd h1{font:700 29px/1.35 var(--head);letter-spacing:.06em;margin:0;grid-column:1}.uhd .btn{grid-column:2;grid-row:1/3}
-.nbs{display:flex;justify-content:space-between;margin:6px -6px 0;font:600 14px var(--head)}.nbs a{display:flex;align-items:center;min-height:36px;color:#c9cef0;text-decoration:none}.nbs .ic{width:18px;height:18px}
+.nbs{display:flex;gap:16px;justify-content:space-between;margin:6px -6px 0;font:600 14px var(--head)}.nbs a{display:flex;align-items:center;min-height:36px;color:#c9cef0;text-decoration:none}.nbs .ic{width:18px;height:18px}
 .unit .pre{margin:18px 0}
 /* 問題集の背 */
 .spines{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}.spines a{color:var(--ink);text-decoration:none;text-align:center}.spines i{display:grid;place-items:center;aspect-ratio:3/4;border-radius:2px 4px 4px 2px;font:700 24px var(--head);border-left:6px solid #00000030;box-shadow:inset 0 0 0 1px #00000022}.spines b{display:block;font:600 13.5px/1.5 var(--head);margin-top:5px}
@@ -304,7 +304,7 @@ section{margin:24px 0}
 .odl{min-height:56px;border-bottom:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:6px 0;margin-bottom:10px}.odl span{color:var(--sub);font-size:14px}.odb{display:flex;flex-wrap:wrap;gap:7px}.field.od{display:block}.wd{border:1.5px solid var(--ink);border-radius:4px;padding:6px 12px;min-height:42px;font:600 17px/1.4 var(--head);background:var(--paper)}.odb .wd:disabled{opacity:.25}.field.ok .odl{border-color:var(--good);color:var(--good)}.field.ng .odl{border-color:var(--red)}
 .lvb{max-width:640px;margin:20px auto;padding:0 16px;text-align:center}.lvb b{font:700 20px var(--head)}
 .ppass{break-inside:auto;border:1px solid var(--rule);padding:12px 16px;margin-bottom:12px}.ppass .passage{font-size:17px;line-height:1.65;max-width:none}.sheet .pc{font-family:var(--head)}
-@media(min-width:960px){.sel6{grid-template-columns:repeat(6,1fr)}.next{max-width:640px}}
+@media(min-width:600px){.sel6{grid-template-columns:repeat(4,1fr)}}@media(min-width:960px){.sel6{grid-template-columns:repeat(8,1fr)}.next{max-width:640px}}
 .gap{white-space:nowrap}.nums{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 4px}
 @media(min-width:960px),(orientation:landscape) and (max-height:560px){.spines.s4{grid-template-columns:repeat(4,104px)}.nums{grid-template-columns:repeat(5,minmax(0,1fr))}}
 

@@ -1,7 +1,7 @@
 /* オフライン対応：教材のファイルを最初にまとめて保存する。古い版は、新しい版を保存したときに消す */
-const CACHE="kotonoha-v2";
+const CACHE="kotonoha-v3";
 /* 動くのに必要なファイル。js/ を増やしたら足す(tests/content.test.mjs が抜けを調べる) */
-const APP=["./","css/app.css","js/app.js","js/core/bank.js","js/core/plan.js","js/core/store.js","js/core/weak.js","js/data/chugaku.js","js/data/dodai.js","js/data/gen1.js","js/data/gen2.js","js/data/gen3.js","js/data/index.js","js/data/kanbun1.js","js/data/kanbun2.js","js/data/kijutsu.js","js/data/kobun1.js","js/data/kobun2.js","js/data/kunten.js","js/data/meisaku.js","js/data/niji1.js","js/data/niji2.js","js/data/niji3.js","js/data/niji4.js","js/data/parse.js","js/data/waza.js","js/ui/dom.js","js/ui/install.js","js/ui/plan.js","js/ui/player.js","js/ui/read.js","icons/kotonoha-192.png","icons/kotonoha.svg","manifest.webmanifest"];
+const APP=["./","css/app.css","js/app.js","js/core/bank.js","js/core/plan.js","js/core/store.js","js/core/weak.js","js/data/chugaku.js","js/data/dodai.js","js/data/gen1.js","js/data/gen2.js","js/data/gen3.js","js/data/index.js","js/data/kanbun1.js","js/data/kanbun2.js","js/data/kijutsu.js","js/data/kobun1.js","js/data/kobun2.js","js/data/kt1.js","js/data/kt2.js","js/data/kt3.js","js/data/kt4.js","js/data/kt5.js","js/data/kunten.js","js/data/meisaku.js","js/data/niji1.js","js/data/niji2.js","js/data/niji3.js","js/data/niji4.js","js/data/parse.js","js/data/waza.js","js/ui/dom.js","js/ui/install.js","js/ui/plan.js","js/ui/player.js","js/ui/read.js","icons/kotonoha-192.png","icons/kotonoha.svg","manifest.webmanifest"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(APP.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("kotonoha-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 async function save(c,req,res){

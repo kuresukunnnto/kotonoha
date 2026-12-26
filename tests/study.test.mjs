@@ -9,7 +9,7 @@ ok(S.readLog('g-machi', 150, 60) === 150 && S.state().read['g-machi'].n === 1, '
 const J = S.exportJSON(); S.reset(); ok(!S.state().skills['g-machi.q'], '消す'); S.importJSON(J); ok(S.state().skills['g-machi.q'].n === 3 && S.state().read['g-machi'].wpm === 150, 'バックアップから戻す');
 for (const app of ['moreira', 'lemma-chireki', 'folio-eigo']) { let e = 0; try { S.importJSON(JSON.stringify({ app, data: { v: 1 } })); } catch { e = 1; } ok(e, `${app} のバックアップは受けつけない`); }
 const now = new Date(2026, 11, 26, 9), p = { date: '2030-01-19', lvl: '中学', min: 30, essay: true, done: {} }; S.setPlan(p);
-ok(P.daysLeft(p, now) === 1120, `残り日数 ${P.daysLeft(p, now)}`); ok(new Set(P.planUnits(p)).size === B.UNITS.length && P.planUnits(p).length === B.UNITS.length, '計画の単元'); ok(P.planUnits({ ...p, lvl: '標準', essay: false }).every(i => ['標準', '難関'].includes(B.UNIT[i].era) && B.UNIT[i].line !== 'c'), '始めるレベル');
+ok(P.daysLeft(p, now) === 1120, `残り日数 ${P.daysLeft(p, now)}`); ok(new Set(P.planUnits(p)).size === B.UNITS.filter(u => !B.isKt(u)).length && P.planUnits(p).length === B.UNITS.filter(u => !B.isKt(u)).length, '計画の単元'); ok(P.planUnits({ ...p, lvl: '標準', essay: false }).every(i => ['標準', '難関'].includes(B.UNIT[i].era) && B.UNIT[i].line !== 'c'), '始めるレベル');
 ok(P.phase(p, now) === 0 && P.tasks(p, now).filter(t => t.go === 'unit').length >= 1, '1周目'); P.planUnits(p).forEach(u => { p.done['u:' + u] = 1; });
 for (let i = 0; i < 6; i++) { const d = new Date(2028, 3, 10 + i); ok(P.phase(p, d) === 1 && P.tasks(p, d).every(t => t.go !== 'unit' || B.UNIT[t.u]), '演習の時期'); const f = P.tasks(p, new Date(2030, 0, 5 + i)).find(t => t.go.startsWith('mock:')); ok(f && B.MOCKS.some(m => 'mock:' + m.id === f.go), '仕上げの時期'); }
 ok(P.tasks(p, new Date(2030, 5, 1)).length > 0, '試験が終わった後も動く');

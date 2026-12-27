@@ -335,3 +335,5 @@ section{margin:24px 0}
 /* 模試で本文のある問題: スマホでは選択肢を問いの下に流し、ボタンだけを画面の下に残す(長い選択肢で本文が隠れないように) */
 @media(max-width:959px) and (orientation:portrait){.play.mock.hp .psgs:has(.tate){max-height:none}.play.mock.hp .dock{position:static;border:0;box-shadow:none;padding-bottom:84px}.play.mock.hp .acts{position:fixed;inset:auto 0 0;z-index:6;max-width:none;margin:0;background:var(--paper);border-top:1px solid var(--rule);padding:9px 12px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 18px #191d4514}}
 button.tile{display:flex;flex-direction:column;justify-content:flex-start;text-align:left}.tiles+.lead{margin-top:10px}.dais .cite{margin-top:10px}
+/* Astrolabe の一括設定の知らせ */
+.shn{border-left:3px solid var(--good);background:var(--wash);padding:12px 14px;margin:0 0 16px;border-radius:0 3px 3px 0}.shn p{margin:0}.shn .row{margin:10px 0 0}

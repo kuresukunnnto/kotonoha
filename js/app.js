@@ -6,6 +6,7 @@ import * as player from './ui/player.js';
 import * as reader from './ui/read.js';
 import * as WK from './core/weak.js';
 import * as plan from './ui/plan.js';
+import { pull } from './core/share.js';
 import { planUnits, tipOf } from './core/plan.js';
 import { installHTML, promptInstall, standalone, onInstallChange } from './ui/install.js';
 const st = store.state, main = $('#main'), nav = $('#nav');
@@ -230,7 +231,7 @@ document.addEventListener('click', async e => {
   if (d.plan) { if (await plan.click(d, planGo)) { const y = scrollY; prev === 'home' ? home() : plan.page(main); scrollTo(0, y); } return; }
   if (d.all) { const u = UNIT[d.all]; if (!st().read[u.id]) store.readLog(u.id, u.words, 0); player.start({ title: u.name, back: 'u-' + u.id, plan: st().plan ? 'u:' + u.id : undefined, items: essItems(u) }); return; }
   if (d.go) go(d.go); else if (d.start) startUnit(d.start); else if (d.skill) { const { u, g } = GEN[d.skill]; player.start({ title: g.ex ? `${u.name}　例題` : `${u.name}　${g.name}`, back: ['stats', 'weak'].includes(prev) || /^[wx]-/.test(prev) ? prev : 'u-' + u.id, ...(g.count > 1 ? { more: { keys: [d.skill] } } : {}), items: [{ k: d.skill, seed: newSeed(d.skill) }] }); }
-  else if (d.lvset) { store.setting('lvl', d.lvset); TF.lv = d.lvset; if (prev === 'stats') stats(); else go('home'); }
+  else if (d.lvset) { store.setting('lvl', d.lvset); if (st().plan?.auto) { st().plan.lvl = d.lvset; store.save(); } TF.lv = d.lvset; if (prev === 'stats') stats(); else go('home'); }
   else if (d.mock) askMock(d.mock); else if (d.msheet) sheet(makeMock(mockOf(d.msheet), 1), 'kt', mockOf(d.msheet).name); else if (d.bgo) { const [i, id] = d.bgo.split('|'); startBook(+i, id); } else if (d.bg) { const [i, id, n] = d.bg.split('|'); startBook(+i, id, +n); }
   else if (d.cu) { cfg.units.has(d.cu) ? cfg.units.delete(d.cu) : cfg.units.add(d.cu); t.setAttribute('aria-pressed', cfg.units.has(d.cu)); } else if (d.cn) { cfg.n = +d.cn; press('[data-cn]'); }
   else if (d.nt) { nt = d.nt; stats(); } else if (d.tb) { const [n, v] = d.tb.split('|'); setTab(n, v); const y = scrollY, r = $('.tabs.stick'), top = r ? r.previousElementSibling.offsetHeight : 0; route(); scrollTo(0, t.closest('.tabs') ? Math.min(y, top) : 0); }
@@ -251,5 +252,8 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', e => { if (e.target.dataset?.xsel !== undefined) { xm = +e.target.value; examples(); return; } if (e.target.dataset?.tsel !== undefined) { TF.s = e.target.value; texts(); return; } const k = e.target.dataset?.set; if (!k) return; store.setting(k, k === 'goal' ? +e.target.value : e.target.value); theme(); });
 onInstallChange(() => { if (prev === 'app') appPage(); else if (prev === 'home') home(); });
-theme(); route();
+// Astrolabe の一括設定が変わっていたら、計画に写す。ほかの画面で変えてもどってきたときも同じ
+const shared = () => { if (pull() && (prev === 'home' || (prev === 'plan' && !$('#pn')))) route(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) shared(); }); addEventListener('storage', e => { if (e.key === 'astrolabe-share-v1') shared(); });
+pull(); theme(); route();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* オフライン機能なしで続行 */ });

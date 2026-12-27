@@ -52,3 +52,5 @@
 - 記録は「単元.種類.番号」で残るので、設問や例題は単元の最後に足す
 
 直したら `node tests/content.test.mjs` と `node tests/study.test.mjs` で確かめます。古文・漢文・小説の本文が、照合ずみの原文から変わると検査が止まります。`js/` にファイルを足したときは `sw.js` の一覧にも足してください。
+
+[Astrolabe](https://github.com/kuresukunnnto/astrolabe) の一括設定(志望校・試験日・共通テストの日・科目)は、共通のキー `astrolabe-share-v1` を `js/core/share.js` が読んで、計画に写します。このアプリからそのキーには書きません。形は Astrolabe の README にあります。

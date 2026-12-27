@@ -11,6 +11,12 @@ for (const u of B.UNITS.filter(B.isRead)) {
   for (const m of raw.matchAll(/\[(\d)\]/g)) ok(u.qs.some(q => q.q.includes(`[${m[1]}]`)), `${u.id} 空所${m[1]}の設問`);
   for (const m of raw.matchAll(/_([ア-オa-e]):/g)) ok((u.qs.some(q => (q.q + q.s).includes(m[1])) || u.rs.some(r => r.q.includes(m[1]) || (r.kind === '漢字' && /[a-e]/.test(m[1])))), `${u.id} 傍線部${m[1]}の設問`);
 }
+// 選択肢は毎回並べかえるので、解説で「3つめの選択肢」のように順番を指さない。「○字以上」の問いは、模範解答も守る
+for (const u of B.UNITS) for (const [k, i, s] of [...(u.qs || []).map((q, i) => ['設問', i, q.s]), ...(u.xs || []).map((x, i) => ['例題', i, `${x.s} ${x.n || ''}`])])
+  ok(!/([一二三四1-4]つ[目め]|最初|最後|初め)の?(選択肢|誤答)|[二三四2-4]つ[目め]の?「/.test(s), `${u.id} ${k}${i + 1}の解説が選択肢の順番を指している`);
+for (const u of B.UNITS.filter(B.isNiji)) u.rs.forEach((r, i) => { const m = r.q.match(/(\d+)字以上/); ok(!m || B.wordCount(r.model) >= +m[1], `${u.id} 記述${i + 1}の模範解答が${m?.[1]}字に足りない`); });
+// 返り点: すぐ下の一字から返るときは、一二点や上下点ではなくレ点を使う
+for (const u of B.UNITS.filter(u => u.line === 'h' && B.isRead(u))) u.body.filter(b => b.t === 'k').forEach(b => { const T = b.k.T.filter(t => !t.p); T.forEach((t, i) => ok(!(T[i + 1]?.w.length === 1 && ((t.mk === '二' && T[i + 1].mk === '一') || (t.mk === '下' && T[i + 1].mk === '上'))), `${u.id} レ点にする所: ${t.w}${T[i + 1]?.w}`)); });
 // 出典と照合した原文(古文・漢文・小説)が、うっかり変わっていないか
 const G = JSON.parse(fs.readFileSync(ROOT + 'tests/genbun/genbun.json', 'utf8')), textOf = u => u.body.filter(b => b.tx).map(b => plain(b.tx)).join('\n');
 for (const u of B.UNITS.filter(u => /^[kh]2?-/.test(u.id) || G[u.id])) ok(G[u.id]?.本文 === textOf(u), `${u.id} 照合ずみの原文とちがう(直すときは出典を見て、tests/genbun/genbun.json もそろえる)`);
